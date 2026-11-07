@@ -19,7 +19,7 @@
 @endphp
 
 @section('content')
-<div class="shop-home" style="padding-bottom:20px">
+<div style="padding-bottom:20px">
     {{-- HERO --}}
     <div class="row g-3 mt-3">
         <div class="col-lg-8">
@@ -104,7 +104,7 @@
                     </div>
                     <div class="pc-body" style="text-align:left">
                         <a href="#" class="pc-name" style="min-height:auto">{{ $n['title'] }}</a>
-                        <p style="font-size:15px;color:var(--shop-muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+                        <p style="font-size:13px;color:var(--shop-muted);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
                             {{ $n['excerpt'] }}
                         </p>
                     </div>

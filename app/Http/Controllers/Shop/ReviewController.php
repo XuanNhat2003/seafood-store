@@ -9,9 +9,10 @@ use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
-    /** POST /danh-gia — khách hàng đã đăng nhập viết đánh giá */
+    /** POST /danh-gia — khách hàng đã mua (và nhận) sản phẩm viết đánh giá */
     public function store(Request $request)
     {
+        $user = $request->user();
         $rating = (int) $request->input('rating');
         $comment = is_string($request->input('comment')) ? trim($request->input('comment')) : '';
 
@@ -21,6 +22,9 @@ class ReviewController extends Controller
         }
         $back = redirect()->to(route('product.show', $product->slug) . '#reviews');
 
+        if (! $user->hasPurchased($product->id)) {
+            return $back->with('error', 'Bạn chỉ có thể đánh giá sản phẩm đã mua và nhận hàng.');
+        }
         if ($rating < 1 || $rating > 5) {
             return $back->with('error', 'Đánh giá phải từ 1 đến 5 sao.');
         }
@@ -30,8 +34,8 @@ class ReviewController extends Controller
 
         Review::create([
             'product_id'  => $product->id,
-            'user_id'     => $request->user()->id,
-            'user_name'   => $request->user()->full_name ?: 'Khách hàng',
+            'user_id'     => $user->id,
+            'user_name'   => $user->full_name ?: 'Khách hàng',
             'rating'      => $rating,
             'comment'     => $comment,
             'is_approved' => true,

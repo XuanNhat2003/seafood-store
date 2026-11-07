@@ -29,10 +29,10 @@ Route::get('/thanh-toan/vnpay-return', [Shop\VnpayController::class, 'return'])-
 
 /*
 |--------------------------------------------------------------------------
-| CUSTOMER (cần đăng nhập)
+| CUSTOMER (cần đăng nhập bằng tài khoản khách hàng)
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth')->group(function () {
+Route::middleware('customer')->group(function () {
     Route::get('/gio-hang', [Shop\CartController::class, 'index'])->name('cart');
     Route::post('/gio-hang/items', [Shop\CartController::class, 'add'])->name('cart.add');
     Route::put('/gio-hang/items/{item}', [Shop\CartController::class, 'update'])->name('cart.update');
@@ -86,40 +86,46 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::put('/categories/{id}', [Admin\CategoryController::class, 'update'])->name('categories.update');
     Route::delete('/categories/{id}', [Admin\CategoryController::class, 'destroy'])->name('categories.destroy');
 
-    // Đơn hàng
+    // ── 8 Chức năng vận hành (Nhân viên & Quản trị viên đều truy cập được) ──
+    // 1. Đơn hàng
     Route::get('/orders', [Admin\OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{id}', [Admin\OrderController::class, 'show'])->name('orders.show');
     Route::put('/orders/{id}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
 
-    // Người dùng
-    Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
-    Route::put('/users/{id}/status', [Admin\UserController::class, 'toggleStatus'])->name('users.status');
-
-    // Banner
+    // 2. Banner
     Route::get('/banners', [Admin\BannerController::class, 'index'])->name('banners.index');
     Route::post('/banners', [Admin\BannerController::class, 'store'])->name('banners.store');
     Route::put('/banners/{id}', [Admin\BannerController::class, 'update'])->name('banners.update');
     Route::delete('/banners/{id}', [Admin\BannerController::class, 'destroy'])->name('banners.destroy');
 
-    // Liên hệ
+    // 3. Liên hệ khách hàng
     Route::get('/contacts', [Admin\ContactController::class, 'index'])->name('contacts.index');
     Route::put('/contacts/{id}/read', [Admin\ContactController::class, 'markRead'])->name('contacts.read');
 
-    // Kho hàng
+    // 4. Kho hàng
     Route::get('/inventory', [Admin\InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory/import', [Admin\InventoryController::class, 'import'])->name('inventory.import');
 
-    // Khuyến mãi
+    // 5. Khuyến mãi / Mã giảm giá
     Route::get('/vouchers', [Admin\VoucherController::class, 'index'])->name('vouchers.index');
     Route::post('/vouchers', [Admin\VoucherController::class, 'store'])->name('vouchers.store');
     Route::put('/vouchers/{id}', [Admin\VoucherController::class, 'update'])->name('vouchers.update');
     Route::delete('/vouchers/{id}', [Admin\VoucherController::class, 'destroy'])->name('vouchers.destroy');
 
-    // Báo cáo
-    Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
-
-    // Đánh giá
+    // 6. Đánh giá & Phản hồi
     Route::get('/reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
     Route::put('/reviews/{id}/approval', [Admin\ReviewController::class, 'setApproval'])->name('reviews.approval');
     Route::delete('/reviews/{id}', [Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
+
+    // ── 2 Chức năng đặc quyền cấp cao (CHỈ DÀNH RIÊNG CHO ADMIN) ──
+    Route::middleware('admin.only')->group(function () {
+        // 9. Báo cáo thống kê doanh thu
+        Route::get('/reports', [Admin\ReportController::class, 'index'])->name('reports.index');
+
+        // 10. Quản lý người dùng, nhân viên & phân quyền vai trò
+        Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+        Route::post('/users/staff', [Admin\UserController::class, 'storeStaff'])->name('users.staff.store');
+        Route::put('/users/{id}/role', [Admin\UserController::class, 'updateRole'])->name('users.role');
+        Route::put('/users/{id}/status', [Admin\UserController::class, 'toggleStatus'])->name('users.status');
+    });
 });

@@ -12,8 +12,10 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        // Đã đăng nhập bằng tài khoản khách hàng => về trang chủ
-        if (Auth::check() && Auth::user()->role !== 'admin') {
+        if (Auth::check()) {
+            if (Auth::user()->canAccessAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
             return redirect('/');
         }
         return view('shop.auth.login');
@@ -26,7 +28,8 @@ class AuthController extends Controller
             'password' => 'required|string',
         ], [], ['email' => 'Email', 'password' => 'Mật khẩu']);
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim($request->email));
+        $user = User::where('email', $email)->first();
         if (! $user) {
             return back()->withInput($request->only('email'))->with('error', 'Email hoặc mật khẩu không đúng');
         }
@@ -40,7 +43,7 @@ class AuthController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        if ($user->role === 'admin') {
+        if ($user->canAccessAdmin()) {
             return redirect()->route('admin.dashboard')->with('success', 'Đăng nhập thành công!');
         }
         return redirect()->intended('/')->with('success', 'Đăng nhập thành công!');

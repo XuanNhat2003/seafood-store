@@ -28,10 +28,10 @@
         ['route' => 'admin.inventory.index', 'name' => 'Kho hàng', 'icon' => 'archive', 'match' => 'admin.inventory.*'],
         ['route' => 'admin.vouchers.index', 'name' => 'Khuyến mãi', 'icon' => 'percent', 'match' => 'admin.vouchers.*'],
         ['route' => 'admin.reviews.index', 'name' => 'Đánh giá', 'icon' => 'star', 'match' => 'admin.reviews.*'],
-        ['route' => 'admin.reports.index', 'name' => 'Báo cáo thống kê', 'icon' => 'bar-chart-2', 'match' => 'admin.reports.*'],
-        ['route' => 'admin.users.index', 'name' => 'Người dùng', 'icon' => 'users', 'match' => 'admin.users.*'],
         ['route' => 'admin.banners.index', 'name' => 'Banners', 'icon' => 'image', 'match' => 'admin.banners.*'],
         ['route' => 'admin.contacts.index', 'name' => 'Liên hệ', 'icon' => 'mail', 'match' => 'admin.contacts.*'],
+        ['route' => 'admin.reports.index', 'name' => 'Báo cáo thống kê', 'icon' => 'bar-chart-2', 'match' => 'admin.reports.*', 'admin_only' => true],
+        ['route' => 'admin.users.index', 'name' => 'Người dùng & Vai trò', 'icon' => 'users', 'match' => 'admin.users.*', 'admin_only' => true],
     ];
     $orderSub = [
         ['status' => null, 'name' => 'Tất cả'],
@@ -49,7 +49,7 @@
             <div class="brand-icon" style="padding:0;overflow:hidden;border:1px solid rgba(255,255,255,0.1)">
                 <img src="{{ asset('images/logo.png') }}" alt="Seafood Admin" style="width:100%;height:100%;object-fit:cover">
             </div>
-            <span class="brand-text">Seafood Admin</span>
+            <span class="brand-text">{{ $admin->role === 'admin' ? 'Seafood Admin' : 'Seafood Staff' }}</span>
         </div>
         <ul class="sidebar-menu">
             @foreach ($menuItems as $item)
@@ -83,6 +83,9 @@
             </li>
 
             @foreach ($restMenuItems as $item)
+                @if (!empty($item['admin_only']) && !$admin->isAdmin())
+                    @continue
+                @endif
                 <li class="menu-item">
                     <a href="{{ route($item['route']) }}" class="menu-link {{ request()->routeIs($item['match']) ? 'active' : '' }}">
                         {{ icon($item['icon']) }}
@@ -131,10 +134,16 @@
 
                 <div class="user-profile ms-2">
                     <div class="user-info">
-                        <p class="user-name">{{ $admin->full_name ?: 'Quản trị viên' }}</p>
-                        <p class="user-role">{{ $admin->role ?: 'admin' }}</p>
+                        <p class="user-name">{{ $admin->full_name ?: ($admin->role === 'admin' ? 'Quản trị viên' : 'Nhân viên') }}</p>
+                        <p class="user-role">
+                            @if ($admin->role === 'admin')
+                                <span class="badge bg-primary text-white" style="font-size:11px;font-weight:600">Quản trị viên</span>
+                            @else
+                                <span class="badge bg-warning text-dark" style="font-size:11px;font-weight:600">Nhân viên</span>
+                            @endif
+                        </p>
                     </div>
-                    <div class="avatar">{{ mb_strtoupper(mb_substr($admin->full_name ?: 'A', 0, 1)) }}</div>
+                    <div class="avatar" style="{{ $admin->role === 'staff' ? 'background:#f59e0b;' : '' }}">{{ mb_strtoupper(mb_substr($admin->full_name ?: 'A', 0, 1)) }}</div>
                 </div>
             </div>
         </header>

@@ -200,7 +200,7 @@
         'warning' => session('warning'),
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};
     window.SHOP = {!! json_encode([
-        'isAuthenticated' => (bool) $authUser,
+        'isAuthenticated' => $isCustomer,
         'loginUrl' => route('login'),
         'cartAddUrl' => route('cart.add'),
     ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};

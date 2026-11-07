@@ -25,6 +25,22 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    public function isStaff()
+    {
+        return $this->role === 'staff';
+    }
+
+    /** Có quyền vào trang quản trị (Admin hoặc Nhân viên) */
+    public function canAccessAdmin()
+    {
+        return in_array($this->role, ['admin', 'staff'], true);
+    }
+
+    public function isCustomer()
+    {
+        return $this->role === 'customer';
+    }
+
     public function cart()
     {
         return $this->hasOne(Cart::class);
@@ -38,6 +54,15 @@ class User extends Authenticatable
     public function reviews()
     {
         return $this->hasMany(Review::class);
+    }
+
+    /** Đã mua và nhận (đơn "delivered") sản phẩm này chưa — điều kiện để được đánh giá */
+    public function hasPurchased($productId)
+    {
+        return $this->orders()->where('status', 'delivered')
+            ->whereHas('items', function ($q) use ($productId) {
+                $q->where('product_id', $productId);
+            })->exists();
     }
 
     /** Lấy (hoặc tạo) giỏ hàng của user */

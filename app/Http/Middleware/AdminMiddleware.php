@@ -14,7 +14,7 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next)
     {
         $user = Auth::user();
-        if (! $user || $user->role !== 'admin') {
+        if (! $user || ! in_array($user->role, ['admin', 'staff'], true)) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Bạn không có quyền truy cập.', 'redirect' => route('admin.login')], 401);
             }

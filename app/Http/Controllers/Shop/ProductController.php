@@ -97,6 +97,11 @@ class ProductController extends Controller
         $reviews = $product->reviews()->where('is_approved', true)->orderByDesc('created_at')->get();
         $avgRating = $reviews->count() ? $reviews->avg('rating') : 0;
 
+        // Chỉ khách hàng (không phải admin) đã mua & nhận sản phẩm mới được đánh giá
+        $user = auth()->user();
+        $isCustomer = $user && $user->role !== 'admin';
+        $canReview = $isCustomer && $user->hasPurchased($product->id);
+
         $images = $product->orderedImages;
         $primary = $images->firstWhere('is_primary', true) ?: $images->first();
         $mainImage = $primary ? $primary->image_url : $product->image_url;
@@ -108,6 +113,6 @@ class ProductController extends Controller
             ->orderByDesc('created_at')->take(12)->get()
             ->where('id', '!=', $product->id)->take(5)->values();
 
-        return view('shop.product-detail', compact('product', 'reviews', 'avgRating', 'images', 'mainImage', 'similar'));
+        return view('shop.product-detail', compact('product', 'reviews', 'avgRating', 'images', 'mainImage', 'similar', 'isCustomer', 'canReview'));
     }
 }

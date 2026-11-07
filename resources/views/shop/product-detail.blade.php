@@ -129,7 +129,7 @@
 
             {{-- Review form --}}
             <div style="margin-top:24px;border-top:1px solid #e5edf5;padding-top:20px">
-                @auth
+                @if ($canReview)
                     <form method="POST" action="{{ route('review.store') }}" id="reviewForm">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
@@ -147,11 +147,15 @@
                             {{ icon('check') }} Gửi đánh giá
                         </button>
                     </form>
+                @elseif ($isCustomer)
+                    <p style="color:#64748b">
+                        Chỉ khách hàng đã mua và nhận sản phẩm này mới có thể viết đánh giá.
+                    </p>
                 @else
                     <p style="color:#64748b">
                         Vui lòng <a href="{{ route('login') }}">Đăng nhập</a> để viết đánh giá.
                     </p>
-                @endauth
+                @endif
             </div>
         </div>
     </div>

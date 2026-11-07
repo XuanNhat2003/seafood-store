@@ -12,7 +12,7 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        if (Auth::check() && Auth::user()->role === 'admin') {
+        if (Auth::check() && in_array(Auth::user()->role, ['admin', 'staff'], true)) {
             return redirect()->route('admin.dashboard');
         }
         return view('admin.auth.login');
@@ -24,21 +24,23 @@ class AuthController extends Controller
             return back()->withInput($request->only('email'))->with('warning', 'Vui lòng điền đầy đủ thông tin!');
         }
 
-        $user = User::where('email', $request->email)->first();
+        $email = strtolower(trim($request->email));
+        $user = User::where('email', $email)->first();
         if (! $user || ! Hash::check($request->password, $user->password)) {
             return back()->withInput($request->only('email'))->with('error', 'Email hoặc mật khẩu không đúng');
         }
         if (! $user->is_active) {
             return back()->withInput($request->only('email'))->with('error', 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
         }
-        if ($user->role !== 'admin') {
+        if (! in_array($user->role, ['admin', 'staff'], true)) {
             return back()->withInput($request->only('email'))->with('error', 'Tài khoản của bạn không có quyền truy cập trang quản trị!');
         }
 
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return redirect()->route('admin.dashboard')->with('success', 'Đăng nhập hệ thống quản trị thành công!');
+        $roleText = $user->role === 'admin' ? 'Quản trị viên' : 'Nhân viên';
+        return redirect()->route('admin.dashboard')->with('success', "Đăng nhập thành công với vai trò {$roleText}!");
     }
 
     public function logout(Request $request)
