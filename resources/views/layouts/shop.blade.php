@@ -209,6 +209,7 @@
 <script src="{{ asset('vendor/feather/feather.min.js') }}"></script>
 <script src="{{ asset('js/app.js') }}"></script>
 <script src="{{ asset('js/shop.js') }}"></script>
+@include('shop.partials.chatbox')
 @stack('scripts')
 </body>
 </html>

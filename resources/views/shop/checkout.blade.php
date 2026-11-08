@@ -50,11 +50,11 @@
                             <span>Chuyển khoản ngân hàng</span>
                             <span class="ms-auto text-muted">{{ icon('credit-card', 18) }}</span>
                         </label>
-                        <!-- <label class="pm-option {{ $pm === 'vnpay' ? 'active' : '' }} {{ $vnpayAvailable ? '' : 'opacity-50' }}" for="pm-vnpay">
+                        <label class="pm-option {{ $pm === 'vnpay' ? 'active' : '' }} {{ $vnpayAvailable ? '' : 'opacity-50' }}" for="pm-vnpay">
                             <input class="form-check-input" type="radio" name="payment_method" id="pm-vnpay" value="vnpay" {{ $pm === 'vnpay' ? 'checked' : '' }} {{ $vnpayAvailable ? '' : 'disabled' }}>
                             <span>Thanh toán online qua VNPay <small class="text-muted d-block" style="font-size:12px">ATM nội địa, Visa/Master, QR (môi trường sandbox)</small></span>
                             <span class="badge-vnpay ms-auto">VN<span style="color:#e31d1c">PAY</span></span>
-                        </label> -->
+                        </label>
                     </div>
                 </div>
 

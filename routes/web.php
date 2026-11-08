@@ -26,6 +26,10 @@ Route::post('/dang-xuat', [Shop\AuthController::class, 'logout'])->name('logout'
 
 // VNPay redirect người dùng về sau khi thanh toán
 Route::get('/thanh-toan/vnpay-return', [Shop\VnpayController::class, 'return'])->name('vnpay.return');
+// Chatbot
+Route::post('/chat/send', [Shop\ChatBotController::class, 'reply'])
+    ->middleware('throttle:20,1')
+    ->name('chat.send');
 
 /*
 |--------------------------------------------------------------------------
