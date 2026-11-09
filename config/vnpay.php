@@ -17,4 +17,5 @@ return [
     'version'     => '2.1.0',
     'locale'      => 'vn',
     'expire_minutes' => 15,
+    'default_bank_code' => env('VNPAY_DEFAULT_BANK_CODE', 'VNBANK'),
 ];

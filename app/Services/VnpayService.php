@@ -17,7 +17,7 @@ class VnpayService
     /**
      * Tạo URL chuyển hướng người dùng sang trang thanh toán VNPay.
      */
-    public function createPaymentUrl(Order $order, $ipAddr)
+    public function createPaymentUrl(Order $order, $ipAddr, $bankCode = null)
     {
         // TxnRef phải duy nhất cho mỗi lần thanh toán => thêm hậu tố thời gian (cho phép thanh toán lại)
         $txnRef = $order->order_code . '_' . now()->format('His');
@@ -41,6 +41,11 @@ class VnpayService
             'vnp_CreateDate' => now()->format('YmdHis'),
             'vnp_ExpireDate' => now()->addMinutes(config('vnpay.expire_minutes', 15))->format('YmdHis'),
         ];
+
+        $bank = $bankCode ?: config('vnpay.default_bank_code');
+        if (! empty($bank)) {
+            $params['vnp_BankCode'] = $bank;
+        }
 
         ksort($params);
         $query = $this->buildQuery($params);

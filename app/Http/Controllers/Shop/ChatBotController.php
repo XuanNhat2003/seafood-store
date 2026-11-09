@@ -1,4 +1,4 @@
-                                                                                <?php
+<?php
 
 namespace App\Http\Controllers\Shop;
 
@@ -38,7 +38,13 @@ class ChatBotController extends Controller
             . "[DANH SÁCH SẢN PHẨM CỬA HÀNG HIỆN CÓ]:\n"
             . $productListStr . "\n"
             . "- Nếu khách hỏi món không có trong danh sách, hãy khéo léo thông báo tạm hết hoặc gợi ý loại hải sản tương tự.\n"
-            . "- Chính sách chung: Giao hàng hỏa tốc trong 2 giờ, cam kết tươi sống 100% đổi trả nếu ươn hỏng.";
+            . "- Chính sách & Thời gian giao hàng (TUÂN THỦ CHẶT CHẼ, KHÔNG HỨA HẸN GIAO 30-45 PHÚT VÌ CẦN BẢO QUẢN TƯƠI SỐNG VÀ PHỤ THUỘC KHOẢNG CÁCH):\n"
+            . "  + Nội thành (gần shop): Giao hỏa tốc từ 1 - 2 giờ (hoặc khách có thể hẹn giờ nhận theo yêu cầu).\n"
+            . "  + Ngoại thành / xa trung tâm: Giao trong 2 - 4 giờ hoặc giao trong ngày bằng thùng xốp giữ nhiệt đá gel.\n"
+            . "  + Tỉnh xa / liên tỉnh: Đóng thùng xốp ướp đá chuyên dụng gửi xe khách hoặc chuyển phát nhanh trong vòng 24 - 48 giờ (1 - 2 ngày) để đảm bảo độ tươi.\n"
+            . "  + Khi khách hỏi thời gian giao: Luôn giải thích rõ thời gian theo khoảng cách (nội thành 1-2h, ở xa/ngoại thành 2-4h hoặc theo ngày) và hỏi khéo khu vực/quận của khách để tư vấn thời gian chính xác nhất.\n"
+            . "  + Ưu đãi vận chuyển: Miễn phí giao hàng cho đơn từ 500.000đ.\n"
+            . "  + Cam kết: 100% tươi sống, bao đổi trả nếu không đạt chất lượng khi nhận hàng.";
 
         $apiKey = config('services.gemini.api_key');
 
