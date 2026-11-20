@@ -35,7 +35,29 @@
             <h1 class="h5 mb-1">Đơn hàng {{ $order->order_code ?: '#' . $order->id }}</h1>
             <div class="text-muted" style="font-size:13px">Đặt lúc {{ format_date($order->created_at) }}</div>
         </div>
-        <span class="order-status-badge osb-{{ $order->status }}">{{ status_label($order->status) }}</span>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            @if ($order->status === 'delivered')
+                @php
+                    $firstReview = $order->items->map(fn($it) => $userReviews->get($it->product_id))->filter()->first();
+                @endphp
+                @if ($firstReview)
+                    <button type="button" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1" id="btnOpenOrderReview"
+                            style="font-size:13px;padding:6px 14px;border-radius:6px;font-weight:600"
+                            data-rating="{{ $firstReview->rating }}"
+                            data-comment="{{ $firstReview->comment }}">
+                        {{ icon('check-circle', 14) }} Đã đánh giá ({{ $firstReview->rating }}★)
+                    </button>
+                @else
+                    <button type="button" class="btn btn-sm btn-shop-orange d-inline-flex align-items-center gap-1" id="btnOpenOrderReview"
+                            style="font-size:13px;padding:6px 14px;border-radius:6px;font-weight:600"
+                            data-rating="5"
+                            data-comment="">
+                        {{ icon('star', 14, '', '#fff') }} Đánh giá đơn hàng
+                    </button>
+                @endif
+            @endif
+            <span class="order-status-badge osb-{{ $order->status }}">{{ status_label($order->status) }}</span>
+        </div>
     </div>
 
     @if ($isCancelled)
@@ -97,6 +119,35 @@
                     <div class="order-item-info">
                         <div class="order-item-name">{{ $it->product_name }}</div>
                         <div class="order-item-qty text-muted">x{{ $it->quantity }} {{ $it->unit }}</div>
+                        @if ($order->status === 'delivered' && $it->product_id)
+                            @php $rv = $userReviews->get($it->product_id); @endphp
+                            <div class="mt-2 d-flex align-items-center gap-2 flex-wrap" id="review-action-wrap-{{ $it->product_id }}">
+                                @if ($rv)
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size:12px">
+                                        {{ icon('check-circle', 13) }} Đã đánh giá ({{ $rv->rating }}★)
+                                    </span>
+                                    <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 btn-open-single-review"
+                                            style="font-size:12.5px;color:#0e63b0;font-weight:600"
+                                            data-pid="{{ $it->product_id }}"
+                                            data-name="{{ $it->product_name }}"
+                                            data-img="{{ img_url($it->display_image, asset('images/logo.png')) }}"
+                                            data-rating="{{ $rv->rating }}"
+                                            data-comment="{{ $rv->comment }}">
+                                        (Sửa đánh giá)
+                                    </button>
+                                @else
+                                    <button type="button" class="btn btn-sm btn-shop-orange btn-open-single-review"
+                                            style="font-size:12px;padding:3px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:4px"
+                                            data-pid="{{ $it->product_id }}"
+                                            data-name="{{ $it->product_name }}"
+                                            data-img="{{ img_url($it->display_image, asset('images/logo.png')) }}"
+                                            data-rating="5"
+                                            data-comment="">
+                                        {{ icon('star', 13, '', '#fff') }} Đánh giá sản phẩm
+                                    </button>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                     <div class="order-item-prices text-end">
                         <div class="order-item-price text-muted">{{ format_price($it->price) }}</div>
@@ -129,5 +180,174 @@
         </div>
     @endif
 </div>
+
+{{-- Modal đánh giá đơn hàng --}}
+<div class="modal fade" id="orderReviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:14px;border:none;box-shadow:0 15px 35px rgba(0,0,0,0.2);overflow:hidden">
+            <div class="modal-header" style="background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:16px 20px">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:22px;color:#f5a623">⭐</span>
+                    <h5 class="modal-title fw-bold text-dark m-0">Đánh giá đơn hàng {{ $order->order_code ?: '#' . $order->id }}</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <form id="orderDetailReviewForm">
+                <div class="modal-body p-4" style="background:#fff">
+                    <input type="hidden" name="order_id" value="{{ $order->id }}">
+                    <input type="hidden" name="rating" id="modalRating" value="5">
+
+                    <div class="mb-3 text-center">
+                        <div class="fw-bold text-dark" style="font-size:15px">Bạn thấy đơn hàng này thế nào?</div>
+                        <div class="d-flex align-items-center justify-content-center gap-2 my-2" id="modalStarBox">
+                            @for ($s = 1; $s <= 5; $s++)
+                                <button type="button" class="star-btn-big active" data-star="{{ $s }}" style="background:none;border:none;padding:2px 4px;font-size:32px;line-height:1;color:#f5a623;cursor:pointer">★</button>
+                            @endfor
+                        </div>
+                        <div class="fw-bold" id="modalStarLabel" style="color:#ea580c;font-size:14px">5 sao - Rất tuyệt vời</div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="fw-semibold text-secondary mb-1" style="font-size:13px">Nhận xét của bạn về đơn hàng:</label>
+                        <textarea class="form-control" name="comment" id="modalComment" rows="4"
+                                  placeholder="Chia sẻ cảm nhận về chất lượng hải sản, độ tươi sống, quy cách đóng gói và thời gian giao hàng..."
+                                  style="font-size:13.5px;border-radius:8px"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:12px 20px">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal" style="border-radius:6px">Hủy</button>
+                    <button type="submit" class="btn btn-shop-orange px-4 fw-semibold" id="btnSubmitOrderReview" style="border-radius:6px">Gửi đánh giá đơn hàng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+(function() {
+    var modalEl = document.getElementById('orderReviewModal');
+    if (!modalEl) return;
+
+    var modal = new bootstrap.Modal(modalEl);
+    var form = document.getElementById('orderDetailReviewForm');
+    var ratingInput = document.getElementById('modalRating');
+    var commentInput = document.getElementById('modalComment');
+    var labelEl = document.getElementById('modalStarLabel');
+    var submitBtn = document.getElementById('btnSubmitOrderReview');
+    var starBtns = modalEl.querySelectorAll('.star-btn-big');
+    var openBtn = document.getElementById('btnOpenOrderReview');
+    var CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    var STORE_URL = @json(route('review.store'));
+
+    var STAR_LABELS = {
+        1: '1 sao - Rất tệ',
+        2: '2 sao - Chưa hài lòng',
+        3: '3 sao - Bình thường',
+        4: '4 sao - Hài lòng',
+        5: '5 sao - Rất tuyệt vời'
+    };
+
+    function setStar(val) {
+        val = parseInt(val, 10) || 5;
+        ratingInput.value = val;
+        labelEl.textContent = STAR_LABELS[val] || '';
+        starBtns.forEach(function(b) {
+            var s = parseInt(b.dataset.star, 10);
+            b.style.color = s <= val ? '#f5a623' : '#cbd5e1';
+        });
+    }
+
+    starBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+            setStar(b.dataset.star);
+        });
+    });
+
+    if (openBtn) {
+        openBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var rating = parseInt(openBtn.dataset.rating, 10) || 5;
+            var comment = openBtn.dataset.comment || '';
+            setStar(rating);
+            commentInput.value = comment;
+            submitBtn.textContent = comment ? 'Cập nhật đánh giá đơn hàng' : 'Gửi đánh giá đơn hàng';
+            modal.show();
+        });
+    }
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var rating = ratingInput.value;
+        var comment = commentInput.value.trim();
+
+        if (!comment) {
+            if (window.toast) toast.info('Vui lòng nhập nội dung đánh giá đơn hàng.');
+            else alert('Vui lòng nhập nội dung đánh giá đơn hàng.');
+            return;
+        }
+
+        var origText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang gửi...';
+
+        fetch(STORE_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                order_id: @json($order->id ?? 0),
+                rating: rating,
+                comment: comment
+            })
+        })
+        .then(function(res) {
+            return res.json().then(function(data) {
+                return { ok: res.ok, status: res.status, data: data };
+            });
+        })
+        .then(function(result) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+
+            if (!result.ok) {
+                var msg = result.data.message || 'Gửi đánh giá thất bại.';
+                if (window.toast) toast.error(msg);
+                else alert(msg);
+                return;
+            }
+
+            modal.hide();
+            if (window.toast) toast.success(result.data.message || 'Cảm ơn bạn đã đánh giá đơn hàng!');
+
+            // Cập nhật nút ở trang chi tiết
+            if (openBtn) {
+                openBtn.className = 'btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1';
+                openBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14px" height="14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check-circle"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> Đã đánh giá (' + rating + '★)';
+                openBtn.dataset.rating = rating;
+                openBtn.dataset.comment = comment;
+            }
+
+            // Cập nhật badge tất cả các item trong đơn
+            document.querySelectorAll('[id^="review-action-wrap-"]').forEach(function(wrap) {
+                wrap.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size:12px">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="13px" height="13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check-circle"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ' +
+                    'Đã đánh giá (' + rating + '★)</span>';
+            });
+        })
+        .catch(function(err) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origText;
+            if (window.toast) toast.error('Có lỗi xảy ra khi gửi đánh giá.');
+            else alert('Có lỗi xảy ra khi gửi đánh giá.');
+        });
+    });
+})();
+</script>
+@endpush

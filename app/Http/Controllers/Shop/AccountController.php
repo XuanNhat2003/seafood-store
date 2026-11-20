@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -60,14 +61,29 @@ class AccountController extends Controller
 
     public function orders(Request $request)
     {
-        $orders = $request->user()->orders()->withCount('items')->orderByDesc('created_at')->get();
-        return view('shop.account.orders', compact('orders'));
+        $orders = $request->user()->orders()
+            ->with(['items.product'])
+            ->withCount('items')
+            ->orderByDesc('created_at')
+            ->get();
+
+        $userReviews = Review::where('user_id', $request->user()->id)
+            ->get()
+            ->keyBy('product_id');
+
+        return view('shop.account.orders', compact('orders', 'userReviews'));
     }
 
     public function orderDetail(Request $request, $id)
     {
         $order = Order::with('items.product')->where('id', $id)->where('user_id', $request->user()->id)->first();
-        return view('shop.account.order-detail', compact('order'));
+
+        $userReviews = $order ? Review::where('user_id', $request->user()->id)
+            ->whereIn('product_id', $order->items->pluck('product_id')->filter())
+            ->get()
+            ->keyBy('product_id') : collect();
+
+        return view('shop.account.order-detail', compact('order', 'userReviews'));
     }
 
     /** Khách chỉ được hủy đơn đang chờ xác nhận; hoàn lại tồn kho */
