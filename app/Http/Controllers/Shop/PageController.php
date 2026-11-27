@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
+use App\Models\Product;
+use App\Models\Voucher;
+use App\Services\GoldenHourService;
 use Illuminate\Http\Request;
 
 class PageController extends Controller
@@ -11,6 +14,22 @@ class PageController extends Controller
     public function about()
     {
         return view('shop.about');
+    }
+
+    public function promotions()
+    {
+        $u = auth()->user();
+        $hasCartItems = $u && $u->role !== 'admin' && $u->cart && $u->cart->items()->exists();
+
+        $goldenStatus = GoldenHourService::status();
+        $goldenProducts = GoldenHourService::products();
+
+        return view('shop.promotions', [
+            'goldenStatus'   => $goldenStatus,
+            'goldenProducts' => $goldenProducts,
+            'vouchers'       => Voucher::available(),
+            'hasCartItems'   => $hasCartItems,
+        ]);
     }
 
     public function news()

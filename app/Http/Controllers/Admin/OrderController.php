@@ -87,25 +87,7 @@ class OrderController extends Controller
                 return $order;
             }
 
-            // Hủy đơn chưa bị hủy => hoàn lại tồn kho cho từng sản phẩm
-            if ($newStatus === 'cancelled' && $order->status !== 'cancelled') {
-                foreach ($order->items()->get() as $item) {
-                    if ($item->product_id) {
-                        Product::where('id', $item->product_id)->increment('stock_quantity', (int) $item->quantity);
-                    }
-                }
-            }
-
-            $order->status = $newStatus;
-
-            if ($newStatus === 'delivered') {
-                $order->payment_status = 'paid';
-                if (! $order->paid_at) {
-                    $order->paid_at = now();
-                }
-            }
-
-            $order->save();
+            $this->applyStatusChange($order, $newStatus);
 
             return $order;
         });
@@ -125,6 +107,98 @@ class OrderController extends Controller
             ['message' => 'Cập nhật trạng thái đơn hàng thành công!'],
             $order->toDetailArray()
         ));
+    }
+
+    /** PUT /admin/orders/bulk-status  body {ids: int[], status: string} */
+    public function bulkStatus(Request $request)
+    {
+        $rawIds = $request->input('ids', []);
+        if (! is_array($rawIds)) {
+            return response()->json(['message' => 'Danh sách đơn hàng không hợp lệ.'], 400);
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map(function ($id) {
+            return is_numeric($id) ? (int) $id : 0;
+        }, $rawIds), function ($id) {
+            return $id > 0;
+        })));
+
+        if (empty($ids)) {
+            return response()->json(['message' => 'Vui lòng chọn ít nhất 1 đơn hàng.'], 400);
+        }
+
+        $rawStatus = $request->input('status', '');
+        $newStatus = is_string($rawStatus) ? mb_strtolower(trim($rawStatus)) : '';
+        if (! in_array($newStatus, ['confirmed', 'shipping', 'delivered', 'cancelled'], true)) {
+            return response()->json(['message' => 'Trạng thái cập nhật hàng loạt không hợp lệ.'], 400);
+        }
+
+        $updated = [];
+        $skipped = 0;
+
+        DB::transaction(function () use ($ids, $newStatus, &$updated, &$skipped) {
+            $orders = Order::whereIn('id', $ids)->lockForUpdate()->get();
+            foreach ($orders as $order) {
+                if ($newStatus === 'cancelled' && in_array($order->status, ['delivered', 'cancelled'], true)) {
+                    $skipped++;
+                    continue;
+                }
+                if (! self::isValidTransition($order->status, $newStatus)) {
+                    $skipped++;
+                    continue;
+                }
+                $this->applyStatusChange($order, $newStatus);
+                $updated[] = $order;
+            }
+        });
+
+        if (empty($updated)) {
+            return response()->json(['message' => 'Không có đơn hàng nào hợp lệ để chuyển sang trạng thái này.'], 400);
+        }
+
+        foreach ($updated as $order) {
+            $order->load(['items.product', 'user']);
+            if ($order->user && ! empty($order->user->email)) {
+                OrderMailer::sendStatusUpdate($order, $order->user->email);
+            }
+        }
+
+        $msg = 'Đã cập nhật ' . count($updated) . ' đơn hàng thành công!';
+        if ($skipped > 0) {
+            $msg .= " (Bỏ qua {$skipped} đơn không đúng trạng thái)";
+        }
+
+        return response()->json([
+            'message' => $msg,
+            'updatedCount' => count($updated),
+            'skippedCount' => $skipped,
+            'orders' => array_map(function (Order $o) {
+                return $o->toDetailArray();
+            }, $updated),
+        ]);
+    }
+
+    private function applyStatusChange(Order $order, $newStatus)
+    {
+        // Hủy đơn chưa bị hủy => hoàn lại tồn kho cho từng sản phẩm
+        if ($newStatus === 'cancelled' && $order->status !== 'cancelled') {
+            foreach ($order->items()->get() as $item) {
+                if ($item->product_id) {
+                    Product::where('id', $item->product_id)->increment('stock_quantity', (int) $item->quantity);
+                }
+            }
+        }
+
+        $order->status = $newStatus;
+
+        if ($newStatus === 'delivered') {
+            $order->payment_status = 'paid';
+            if (! $order->paid_at) {
+                $order->paid_at = now();
+            }
+        }
+
+        $order->save();
     }
 
     private static function isValidTransition($current, $next)

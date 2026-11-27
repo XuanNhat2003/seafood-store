@@ -57,6 +57,9 @@
                 @if ($product->has_sale)
                     <span class="old">{{ format_price($product->price) }}</span>
                 @endif
+                @if ($product->is_golden_hour_active)
+                    <span class="badge bg-danger ms-2" style="font-size:12px;vertical-align:middle">⚡ Giờ vàng -{{ $product->discount_percent }}%</span>
+                @endif
             </div>
 
             <div class="pd-meta-row"><strong>Mã SP:</strong> <span>{{ $product->product_code }}</span></div>

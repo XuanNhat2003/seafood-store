@@ -52,20 +52,49 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
-    public function getHasSaleAttribute()
+    /** Giá bán bình thường (không dùng giá khuyến mãi thường) */
+    public function getBaseEffectivePriceAttribute()
     {
-        return $this->sale_price !== null && $this->sale_price < $this->price;
+        return (float) $this->price;
     }
 
-    /** Giá thực tế: giá khuyến mãi nếu có và nhỏ hơn giá gốc */
+    /** Sản phẩm có nằm trong danh sách Giờ vàng không */
+    public function getIsGoldenHourItemAttribute()
+    {
+        return \App\Services\GoldenHourService::isProductIncluded($this->id);
+    }
+
+    /** Sản phẩm hiện có đang được áp dụng giá Giờ vàng ngay lúc này không */
+    public function getIsGoldenHourActiveAttribute()
+    {
+        return $this->is_golden_hour_item && \App\Services\GoldenHourService::isActiveNow();
+    }
+
+    /** Giá dự kiến/áp dụng trong khung Giờ vàng */
+    public function getGoldenHourPriceAttribute()
+    {
+        return \App\Services\GoldenHourService::goldenPriceFor($this);
+    }
+
+    public function getHasSaleAttribute()
+    {
+        return $this->is_golden_hour_active;
+    }
+
+    /** Giá thực tế: giá Giờ vàng nếu đang trong khung giờ, ngược lại giá gốc */
     public function getEffectivePriceAttribute()
     {
-        return $this->has_sale ? $this->sale_price : $this->price;
+        if ($this->is_golden_hour_active) {
+            return $this->golden_hour_price;
+        }
+        return (float) $this->price;
     }
 
     public function getDiscountPercentAttribute()
     {
-        return $this->has_sale && $this->price > 0 ? (int) round((1 - $this->sale_price / $this->price) * 100) : 0;
+        return $this->is_golden_hour_active
+            ? (int) \App\Services\GoldenHourService::settings()['discount_percent']
+            : 0;
     }
 
     public static function uniqueSlug($name, $excludeId = null)

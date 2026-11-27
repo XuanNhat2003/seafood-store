@@ -19,6 +19,7 @@ class CheckoutController extends Controller
             'cart'           => $cart->toCartArray(),
             'user'           => $request->user(),
             'vnpayAvailable' => app(VnpayService::class)->isConfigured(),
+            'vouchers'       => Voucher::available(),
         ]);
     }
 

@@ -4,7 +4,9 @@
     $detailUrl = url('/san-pham/' . $product->slug);
 @endphp
 <div class="product-card">
-    @if ($product->has_sale)
+    @if ($product->is_golden_hour_active)
+        <span class="pc-sale is-golden">⚡ Giờ vàng -{{ $product->discount_percent }}%</span>
+    @elseif ($product->has_sale)
         <span class="pc-sale">-{{ $product->discount_percent }}%</span>
     @endif
     <a href="{{ $detailUrl }}" class="pc-imgwrap">

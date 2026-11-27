@@ -14,6 +14,7 @@ Route::get('/san-pham', [Shop\ProductController::class, 'index'])->name('shop');
 Route::get('/danh-muc/{slug}', [Shop\ProductController::class, 'index'])->name('shop.category');
 Route::get('/san-pham/{slug}', [Shop\ProductController::class, 'show'])->name('product.show');
 Route::get('/gioi-thieu', [Shop\PageController::class, 'about'])->name('about');
+Route::get('/khuyen-mai', [Shop\PageController::class, 'promotions'])->name('promotions');
 Route::get('/tin-tuc', [Shop\PageController::class, 'news'])->name('news');
 Route::get('/lien-he', [Shop\PageController::class, 'contact'])->name('contact');
 Route::post('/lien-he', [Shop\PageController::class, 'submitContact'])->name('contact.submit');
@@ -93,6 +94,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     // ── 8 Chức năng vận hành (Nhân viên & Quản trị viên đều truy cập được) ──
     // 1. Đơn hàng
     Route::get('/orders', [Admin\OrderController::class, 'index'])->name('orders.index');
+    Route::put('/orders/bulk-status', [Admin\OrderController::class, 'bulkStatus'])->name('orders.bulk-status');
     Route::get('/orders/{id}', [Admin\OrderController::class, 'show'])->name('orders.show');
     Route::put('/orders/{id}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
 
@@ -110,8 +112,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('/inventory', [Admin\InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory/import', [Admin\InventoryController::class, 'import'])->name('inventory.import');
 
-    // 5. Khuyến mãi / Mã giảm giá
+    // 5. Khuyến mãi / Mã giảm giá & Giờ vàng
     Route::get('/vouchers', [Admin\VoucherController::class, 'index'])->name('vouchers.index');
+    Route::post('/vouchers/golden-hour', [Admin\VoucherController::class, 'saveGoldenHour'])->name('vouchers.golden-hour');
     Route::post('/vouchers', [Admin\VoucherController::class, 'store'])->name('vouchers.store');
     Route::put('/vouchers/{id}', [Admin\VoucherController::class, 'update'])->name('vouchers.update');
     Route::delete('/vouchers/{id}', [Admin\VoucherController::class, 'destroy'])->name('vouchers.destroy');

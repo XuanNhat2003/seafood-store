@@ -8,6 +8,27 @@
     document.body.appendChild(m);
   });
 
+  var sidebarToggle = document.getElementById('sidebarToggle');
+  var sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', function () {
+      document.body.classList.toggle('sidebar-mobile-open');
+    });
+  }
+
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener('click', function () {
+      document.body.classList.remove('sidebar-mobile-open');
+    });
+  }
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 992) {
+      document.body.classList.remove('sidebar-mobile-open');
+    }
+  });
+
   var toggle = document.getElementById('ordersToggle');
   var sub = document.getElementById('ordersSubmenu');
   var arrow = document.getElementById('ordersArrow');

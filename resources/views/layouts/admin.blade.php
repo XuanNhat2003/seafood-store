@@ -9,9 +9,9 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/toastify/ReactToastify.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/shop.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/common.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/common.css') }}?v={{ filemtime(public_path('css/common.css')) }}">
     @stack('styles')
 </head>
 <body>
@@ -43,8 +43,9 @@
     ];
 @endphp
 <div class="admin-wrapper">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     {{-- Sidebar --}}
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="adminSidebar">
         <div class="sidebar-brand">
             <div class="brand-icon" style="padding:0;overflow:hidden;border:1px solid rgba(255,255,255,0.1)">
                 <img src="{{ asset('images/logo.png') }}" alt="Seafood Admin" style="width:100%;height:100%;object-fit:cover">
@@ -54,7 +55,7 @@
         <ul class="sidebar-menu">
             @foreach ($menuItems as $item)
                 <li class="menu-item">
-                    <a href="{{ route($item['route']) }}" class="menu-link {{ request()->routeIs($item['match']) ? 'active' : '' }}">
+                    <a href="{{ route($item['route']) }}" class="menu-link {{ request()->routeIs($item['match']) ? 'active' : '' }}" title="{{ $item['name'] }}">
                         {{ icon($item['icon']) }}
                         <span>{{ $item['name'] }}</span>
                     </a>
@@ -63,7 +64,7 @@
 
             {{-- Orders collapsible item --}}
             <li class="menu-item">
-                <div class="menu-link d-flex align-items-center justify-content-between {{ $ordersActive ? 'active' : '' }}" style="cursor:pointer" id="ordersToggle">
+                <div class="menu-link d-flex align-items-center justify-content-between {{ $ordersActive ? 'active' : '' }}" style="cursor:pointer" id="ordersToggle" title="Đơn hàng">
                     <div class="d-flex align-items-center gap-3">
                         {{ icon('trending-up') }}
                         <span>Đơn hàng</span>
@@ -87,7 +88,7 @@
                     @continue
                 @endif
                 <li class="menu-item">
-                    <a href="{{ route($item['route']) }}" class="menu-link {{ request()->routeIs($item['match']) ? 'active' : '' }}">
+                    <a href="{{ route($item['route']) }}" class="menu-link {{ request()->routeIs($item['match']) ? 'active' : '' }}" title="{{ $item['name'] }}">
                         {{ icon($item['icon']) }}
                         <span>{{ $item['name'] }}</span>
                     </a>
@@ -97,7 +98,7 @@
         <div class="sidebar-footer">
             <form method="POST" action="{{ route('admin.logout') }}" class="m-0">
                 @csrf
-                <button type="submit" class="btn btn-outline-danger w-100 border-0 d-flex align-items-center justify-content-center gap-2 py-2" style="border-radius:12px">
+                <button type="submit" class="btn btn-outline-danger w-100 border-0 d-flex align-items-center justify-content-center gap-2 py-2" style="border-radius:12px" title="Đăng xuất">
                     {{ icon('log-out') }}
                     <span>Đăng xuất</span>
                 </button>
@@ -108,11 +109,14 @@
     {{-- Main Content Area --}}
     <main class="admin-main">
         <header class="admin-header">
-            <div class="d-flex align-items-center gap-4">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" id="sidebarToggle" class="btn-sidebar-toggle d-lg-none" aria-label="Mở menu" title="Mở menu">
+                    {{ icon('menu', 20) }}
+                </button>
                 <div class="header-title">
                     <h4 class="m-0">Seafood Store Admin</h4>
                 </div>
-                <div class="header-signal d-none d-xl-flex">
+                <div class="header-signal d-none d-xl-flex ms-2">
                     <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="header-signal-item text-decoration-none">
                         {{ icon('clock') }}
                         <span><span data-qs="pendingOrders">0</span> đơn chờ</span>
@@ -169,7 +173,7 @@
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('vendor/feather/feather.min.js') }}"></script>
 <script src="{{ asset('js/app.js') }}"></script>
-<script src="{{ asset('js/admin.js') }}"></script>
+<script src="{{ asset('js/admin.js') }}?v={{ filemtime(public_path('js/admin.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

@@ -4,67 +4,94 @@
 
 @section('content')
 <div class="container-fluid p-0">
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <h4 class="fw-bold mb-0">Quản lý danh mục hải sản</h4>
-        <button type="button" id="btnAddCategory"
-                class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2"
-                style="border-radius:12px;background:var(--accent-gradient);border:none">
-            {{ icon('plus') }}
-            <span>Thêm danh mục</span>
-        </button>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Quản lý danh mục hải sản</h4>
+            <p class="text-muted mb-0" style="font-size:14px">
+                <strong class="text-dark">{{ $rootCount }}</strong> danh mục gốc &bull;
+                <strong class="text-dark">{{ $childCount }}</strong> danh mục con (nhấn vào danh mục gốc để xem danh mục con)
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @if ($childCount > 0)
+                <button type="button" id="btnToggleAllCats" class="btn btn-outline-primary px-3" style="border-radius:12px">
+                    {{ icon('chevrons-down', 18) }}
+                    <span>Mở rộng tất cả</span>
+                </button>
+            @endif
+            <button type="button" id="btnAddCategory"
+                    class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2"
+                    style="border-radius:12px;background:var(--accent-gradient);border:none">
+                {{ icon('plus') }}
+                <span>Thêm danh mục</span>
+            </button>
+        </div>
     </div>
 
-    {{-- Categories Table --}}
+    {{-- Categories Tree Table --}}
     <div class="custom-table-container">
         <div class="table-responsive">
             <table class="table custom-table">
                 <thead>
                     <tr>
-                        <th class="text-center" style="width:60px">STT</th>
-                        <th>Ảnh đại diện</th>
+                        <th class="text-center" style="width:54px">STT</th>
+                        <th style="width:56px">Ảnh</th>
                         <th>Tên danh mục</th>
-                        <th class="text-center">Loại</th>
-                        <th>Danh mục cha</th>
-                        <th>Đường dẫn tĩnh (Slug)</th>
+                        <th class="text-center">Cấp</th>
+                        <th>Slug</th>
                         <th>Mô tả ngắn</th>
                         <th class="text-center">Thứ tự</th>
-                        <th class="text-center">Số sản phẩm</th>
+                        <th class="text-center">Sản phẩm</th>
                         <th class="text-center">Trạng thái</th>
                         <th class="text-end">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($categories as $index => $c)
+                    @forelse ($categoryTree as $rootIndex => $c)
                         @php
+                            $children = $c->children_list ?? collect();
+                            $hasChildren = $children->isNotEmpty();
                             $json = ['id' => $c->id, 'name' => $c->name, 'description' => $c->description, 'imageUrl' => $c->image_url,
                                      'parentId' => $c->parent_id, 'sortOrder' => $c->sort_order, 'isActive' => $c->is_active];
                         @endphp
-                        <tr>
-                            <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
+                        <tr class="cat-parent-row" data-cat-id="{{ $c->id }}">
+                            <td class="text-center fw-bold text-primary">{{ $rootIndex + 1 }}</td>
                             <td>
                                 <img src="{{ img_url($c->image_url, 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=100') }}"
-                                     alt="{{ $c->name }}" class="product-img-thumb" style="width:40px;height:40px;border-radius:6px">
+                                     alt="{{ $c->name }}" class="product-img-thumb">
                             </td>
-                            <td class="{{ $c->parent_id === null ? 'fw-bold' : 'cat-child-name' }}">{{ $c->name }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if ($hasChildren)
+                                        <button type="button" class="cat-toggle-btn" data-toggle-cat="{{ $c->id }}"
+                                                aria-expanded="false" title="Xem {{ $children->count() }} danh mục con">
+                                            {{ icon('chevron-right', 16) }}
+                                        </button>
+                                    @else
+                                        <span class="cat-toggle-spacer"></span>
+                                    @endif
+                                    <div class="{{ $hasChildren ? 'cat-name-trigger' : '' }}" @if ($hasChildren) data-toggle-cat="{{ $c->id }}" @endif>
+                                        <span class="fw-bold">{{ $c->name }}</span>
+                                        @if ($hasChildren)
+                                            <span class="cat-child-count">{{ $children->count() }} mục con</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
                             <td class="text-center">
-                                @if ($c->parent_id === null)
-                                    <span class="badge-parent">Danh mục gốc</span>
-                                @else
-                                    <span class="badge-child">Danh mục con</span>
-                                @endif
+                                <span class="badge-parent">Danh mục gốc</span>
                             </td>
-                            <td class="text-secondary">{{ $c->parent ? $c->parent->name : '—' }}</td>
                             <td class="text-secondary">{{ $c->slug }}</td>
-                            <td class="text-muted small" style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ $c->description ?: '-' }}</td>
+                            <td class="text-muted small" style="max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ $c->description }}">{{ $c->description ?: '-' }}</td>
                             <td class="text-center text-muted">{{ $c->sort_order ?? 0 }}</td>
-                            <td class="text-center text-muted">{{ $c->products_count ?? 0 }}</td>
+                            <td class="text-center fw-semibold">{{ $c->total_products_count ?? $c->products_count ?? 0 }}</td>
                             <td class="text-center">
                                 <span class="badge-status {{ $c->is_active ? 'badge-status-paid' : 'badge-status-cancelled' }}">
-                                    {{ $c->is_active ? 'Hoạt động' : 'Ngưng hoạt động' }}
+                                    {{ $c->is_active ? 'Hoạt động' : 'Ngưng' }}
                                 </span>
                             </td>
                             <td class="text-end">
-                                <div class="d-flex justify-content-end gap-2">
+                                <div class="d-flex justify-content-end gap-1">
                                     <button type="button" class="btn btn-sm btn-outline-primary border-0" style="border-radius:8px"
                                             title="Chỉnh sửa" data-edit-category='@json($json)'>
                                         {{ icon('edit-2', 16) }}
@@ -76,9 +103,87 @@
                                 </div>
                             </td>
                         </tr>
+
+                        @foreach ($children as $childIndex => $ch)
+                            @php
+                                $chJson = ['id' => $ch->id, 'name' => $ch->name, 'description' => $ch->description, 'imageUrl' => $ch->image_url,
+                                           'parentId' => $ch->parent_id, 'sortOrder' => $ch->sort_order, 'isActive' => $ch->is_active];
+                            @endphp
+                            <tr class="cat-child-row d-none" data-parent-id="{{ $c->id }}">
+                                <td class="text-center"></td>
+                                <td>
+                                    <img src="{{ img_url($ch->image_url, 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=100') }}"
+                                         alt="{{ $ch->name }}" class="product-img-thumb">
+                                </td>
+                                <td class="cat-child-name">{{ $ch->name }}</td>
+                                <td class="text-center">
+                                    <span class="badge-child">Danh mục con</span>
+                                </td>
+                                <td class="text-secondary">{{ $ch->slug }}</td>
+                                <td class="text-muted small" style="max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ $ch->description }}">{{ $ch->description ?: '-' }}</td>
+                                <td class="text-center text-muted">{{ $ch->sort_order ?? 0 }}</td>
+                                <td class="text-center text-muted">{{ $ch->products_count ?? 0 }}</td>
+                                <td class="text-center">
+                                    <span class="badge-status {{ $ch->is_active ? 'badge-status-paid' : 'badge-status-cancelled' }}">
+                                        {{ $ch->is_active ? 'Hoạt động' : 'Ngưng' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex justify-content-end gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary border-0" style="border-radius:8px"
+                                                title="Chỉnh sửa" data-edit-category='@json($chJson)'>
+                                            {{ icon('edit-2', 16) }}
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger border-0" style="border-radius:8px"
+                                                title="Ngưng hoạt động" data-delete-category="{{ $ch->id }}" {{ $ch->is_active ? '' : 'disabled' }}>
+                                            {{ icon('trash-2', 16) }}
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
                     @empty
-                        <tr><td colspan="11" class="text-center text-muted py-4">Chưa có danh mục nào</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted py-4">Chưa có danh mục nào</td></tr>
                     @endforelse
+
+                    @foreach ($orphans as $oIndex => $ch)
+                        @php
+                            $chJson = ['id' => $ch->id, 'name' => $ch->name, 'description' => $ch->description, 'imageUrl' => $ch->image_url,
+                                       'parentId' => $ch->parent_id, 'sortOrder' => $ch->sort_order, 'isActive' => $ch->is_active];
+                        @endphp
+                        <tr class="cat-child-row">
+                            <td class="text-center"></td>
+                            <td>
+                                <img src="{{ img_url($ch->image_url, 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=100') }}"
+                                     alt="{{ $ch->name }}" class="product-img-thumb">
+                            </td>
+                            <td class="cat-child-name">{{ $ch->name }}</td>
+                            <td class="text-center">
+                                <span class="badge-child">Danh mục con</span>
+                            </td>
+                            <td class="text-secondary">{{ $ch->slug }}</td>
+                            <td class="text-muted small" style="max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ $ch->description }}">{{ $ch->description ?: '-' }}</td>
+                            <td class="text-center text-muted">{{ $ch->sort_order ?? 0 }}</td>
+                            <td class="text-center text-muted">{{ $ch->products_count ?? 0 }}</td>
+                            <td class="text-center">
+                                <span class="badge-status {{ $ch->is_active ? 'badge-status-paid' : 'badge-status-cancelled' }}">
+                                    {{ $ch->is_active ? 'Hoạt động' : 'Ngưng' }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-primary border-0" style="border-radius:8px"
+                                            title="Chỉnh sửa" data-edit-category='@json($chJson)'>
+                                        {{ icon('edit-2', 16) }}
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger border-0" style="border-radius:8px"
+                                            title="Ngưng hoạt động" data-delete-category="{{ $ch->id }}" {{ $ch->is_active ? '' : 'disabled' }}>
+                                        {{ icon('trash-2', 16) }}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
                 </tbody>
             </table>
         </div>
@@ -191,6 +296,78 @@
         modal.show();
     }
 
+    var EXPANDED_KEY = 'admin_cat_expanded';
+    var toggleAllBtn = document.getElementById('btnToggleAllCats');
+
+    function getExpandedMap() {
+        try {
+            var raw = sessionStorage.getItem(EXPANDED_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) { return {}; }
+    }
+
+    function saveExpandedMap(map) {
+        try { sessionStorage.setItem(EXPANDED_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+
+    function setParentExpanded(id, open) {
+        var row = document.querySelector('.cat-parent-row[data-cat-id="' + id + '"]');
+        var btn = document.querySelector('.cat-toggle-btn[data-toggle-cat="' + id + '"]');
+        var children = document.querySelectorAll('.cat-child-row[data-parent-id="' + id + '"]');
+        if (!row || !children.length) return;
+        row.classList.toggle('is-expanded', open);
+        if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        children.forEach(function (ch) { ch.classList.toggle('d-none', !open); });
+    }
+
+    function updateToggleAllLabel() {
+        if (!toggleAllBtn) return;
+        var parents = document.querySelectorAll('.cat-parent-row .cat-toggle-btn');
+        var allOpen = parents.length > 0 && Array.prototype.every.call(parents, function (b) {
+            return b.getAttribute('aria-expanded') === 'true';
+        });
+        toggleAllBtn.querySelector('span').textContent = allOpen ? 'Thu gọn tất cả' : 'Mở rộng tất cả';
+    }
+
+    (function restoreExpanded() {
+        var map = getExpandedMap();
+        Object.keys(map).forEach(function (id) {
+            if (map[id]) setParentExpanded(id, true);
+        });
+        updateToggleAllLabel();
+    })();
+
+    document.querySelectorAll('[data-toggle-cat]').forEach(function (el) {
+        el.addEventListener('click', function () {
+            var id = el.dataset.toggleCat;
+            var row = document.querySelector('.cat-parent-row[data-cat-id="' + id + '"]');
+            var open = !(row && row.classList.contains('is-expanded'));
+            setParentExpanded(id, open);
+            var map = getExpandedMap();
+            if (open) map[id] = true; else delete map[id];
+            saveExpandedMap(map);
+            updateToggleAllLabel();
+        });
+    });
+
+    if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', function () {
+            var parents = document.querySelectorAll('.cat-parent-row .cat-toggle-btn');
+            var allOpen = Array.prototype.every.call(parents, function (b) {
+                return b.getAttribute('aria-expanded') === 'true';
+            });
+            var open = !allOpen;
+            var map = {};
+            parents.forEach(function (b) {
+                var id = b.dataset.toggleCat;
+                setParentExpanded(id, open);
+                if (open) map[id] = true;
+            });
+            saveExpandedMap(map);
+            updateToggleAllLabel();
+        });
+    }
+
     document.getElementById('btnAddCategory').addEventListener('click', function () { openModal('add', null); });
 
     document.querySelectorAll('[data-edit-category]').forEach(function (btn) {
@@ -224,6 +401,11 @@
             : api(BASE_URL + '/' + current.id, { method: 'PUT', data: payload });
 
         req.then(function () {
+            if (payload.parentId) {
+                var map = getExpandedMap();
+                map[String(payload.parentId)] = true;
+                saveExpandedMap(map);
+            }
             reloadWithToast(modalType === 'add' ? 'Thêm danh mục hải sản thành công!' : 'Cập nhật danh mục thành công!');
         }).catch(function (err) {
             toast.error(err.message || 'Lỗi khi lưu thông tin danh mục!');

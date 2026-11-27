@@ -76,6 +76,13 @@ svg.feather { vertical-align: -0.125em; flex-shrink: 0; }
   .shop-user-menu { right: -60px; }
 }
 
+/* Mặc định hiển thị tương đương mức thu phóng 110% trên màn hình desktop cho cả Shop và Admin */
+@media (min-width: 1200px) {
+  html {
+    zoom: 1.1;
+  }
+}
+
 /* Badge VNPay */
 .badge-vnpay { display:inline-flex; align-items:center; gap:4px; background:#e8f1ff; color:#005baa; border-radius:6px; padding:2px 8px; font-size:12px; font-weight:700; }
 .pm-option { display:flex; align-items:center; gap:10px; border:1px solid var(--shop-border); border-radius:10px; padding:10px 14px; margin-bottom:8px; cursor:pointer; transition:all .15s; }

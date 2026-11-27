@@ -33,7 +33,7 @@
                 '<img src="' + esc(item.productImage || '') + '" alt="' + esc(item.productName) + '" class="cart-row-img">' +
                 '<div class="cart-row-info">' +
                     '<div class="cart-row-name">' + esc(item.productName) + '</div>' +
-                    '<div class="cart-row-price text-muted">' + formatPrice(item.salePrice != null ? item.salePrice : item.price) + (item.unit ? ' / ' + esc(item.unit) : '') + '</div>' +
+                    '<div class="cart-row-price text-muted">' + formatPrice(item.effectivePrice != null ? item.effectivePrice : (item.salePrice != null ? item.salePrice : item.price)) + (item.unit ? ' / ' + esc(item.unit) : '') + '</div>' +
                 '</div>' +
                 '<div class="qty-stepper">' +
                     '<button type="button" data-act="dec" ' + (item.quantity <= 1 ? 'disabled' : '') + ' aria-label="Giảm">' + ic('minus') + '</button>' +

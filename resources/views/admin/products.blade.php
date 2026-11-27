@@ -101,13 +101,12 @@
             <table class="table custom-table">
                 <thead>
                     <tr>
-                        <th class="text-center" style="width:60px">STT</th>
-                        <th class="text-center" style="width:100px">Mã SP</th>
+                        <th class="text-center" style="width:44px">STT</th>
+                        <th class="text-center" style="width:82px">Mã SP</th>
                         <th>Ảnh</th>
                         <th>Tên sản phẩm</th>
                         <th>Danh mục</th>
                         <th>Giá bán</th>
-                        <th>Giá KM</th>
                         <th class="text-center">Tồn kho</th>
                         <th class="text-center">Đơn vị</th>
                         <th class="text-center">Nổi bật</th>
@@ -140,8 +139,7 @@
                                 <span class="text-muted small">{{ $p->slug }}</span>
                             </td>
                             <td>{{ $p->category ? $p->category->name : '' }}</td>
-                            <td class="fw-bold">{{ format_price($p->price) }}</td>
-                            <td class="text-danger fw-bold">{{ $p->sale_price ? format_price($p->sale_price) : '-' }}</td>
+                            <td class="fw-bold text-nowrap">{{ format_price($p->price) }}</td>
                             <td class="text-center">
                                 <span class="fw-bold {{ $p->stock_quantity <= 5 ? 'text-danger' : '' }}">{{ $p->stock_quantity }}</span>
                             </td>
@@ -242,25 +240,20 @@
                             </div>
                         </div>
 
-                        <div class="col-12 col-md-4">
+                        <div class="col-12 col-md-6">
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small text-muted" for="pfPrice">Giá bán (VNĐ) *</label>
                                 <input type="number" id="pfPrice" class="form-control" placeholder="Ví dụ: 1200000" required min="0" style="border-radius:10px">
                             </div>
                         </div>
-                        <div class="col-12 col-md-4">
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold small text-muted" for="pfSalePrice">Giá khuyến mãi (VNĐ)</label>
-                                <input type="number" id="pfSalePrice" class="form-control" placeholder="Bỏ trống nếu không giảm giá" min="0" style="border-radius:10px">
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-2">
+                        <input type="hidden" id="pfSalePrice" value="">
+                        <div class="col-6 col-md-3">
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small text-muted" for="pfStock">Tồn kho *</label>
                                 <input type="number" id="pfStock" class="form-control" required min="0" style="border-radius:10px">
                             </div>
                         </div>
-                        <div class="col-6 col-md-2">
+                        <div class="col-6 col-md-3">
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small text-muted" for="pfUnit">Đơn vị *</label>
                                 <input type="text" id="pfUnit" class="form-control" maxlength="50" required placeholder="kg, con, thùng" style="border-radius:10px">
@@ -622,8 +615,7 @@
                     '</div>' +
                     '<div class="detail-metric-grid">' +
                         '<div class="detail-metric">' + svg('dollar-sign', '1em') + '<span>Giá bán</span><strong>' + esc(formatCurrency(d.price)) + '</strong></div>' +
-                        '<div class="detail-metric">' + svg('tag', '1em') + '<span>Khuyến mãi</span><strong>' + esc(d.salePrice ? formatCurrency(d.salePrice) : 'Không áp dụng') + '</strong>' +
-                            (discount > 0 ? '<small>Giảm ' + discount + '%</small>' : '') + '</div>' +
+                        '<div class="detail-metric">' + svg('tag', '1em') + '<span>Khuyến mãi</span><strong>Áp dụng theo Giờ Vàng</strong></div>' +
                         '<div class="detail-metric">' + svg('package', '1em') + '<span>Tồn kho</span><strong>' + esc(d.stockQuantity + ' ' + (d.unit || '')) + '</strong></div>' +
                         '<div class="detail-metric">' + svg('image', '1em') + '<span>Thư viện ảnh</span><strong>' + images.length + ' ảnh</strong></div>' +
                     '</div>' +

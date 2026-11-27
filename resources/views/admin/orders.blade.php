@@ -43,17 +43,30 @@
     </div>
 
     {{-- Orders Table --}}
-    <div class="custom-table-container">
+    <div class="custom-table-container" id="ordersTableCard">
+        <div id="orderBulkBar" class="d-none d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 mb-3 rounded-3"
+             style="background:#f0fdfa;border:1px solid #99f6e4">
+            <div class="d-flex align-items-center gap-3">
+                <span class="fw-semibold text-dark">Đã chọn <strong id="bulkSelectedCount" class="text-primary">0</strong> đơn hàng</span>
+                <button type="button" id="btnClearOrderSelection" class="btn btn-sm btn-light border" style="height:34px!important">
+                    Bỏ chọn
+                </button>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2" id="bulkActionButtons"></div>
+        </div>
         <div class="table-responsive">
             <table class="table custom-table">
                 <thead>
                     <tr>
-                        <th class="text-center" style="width:60px">STT</th>
-                        <th class="text-center" style="width:130px">Mã ĐH</th>
+                        <th class="text-center" style="width:36px">
+                            <input type="checkbox" id="selectAllOrders" class="form-check-input" title="Chọn tất cả trang này" aria-label="Chọn tất cả đơn hàng">
+                        </th>
+                        <th class="text-center" style="width:44px">STT</th>
+                        <th class="text-center" style="width:112px">Mã ĐH</th>
                         <th>Khách hàng</th>
                         <th>Số điện thoại</th>
                         <th>Ngày đặt</th>
-                        <th class="text-center">Tổng số lượng</th>
+                        <th class="text-center">Số lượng</th>
                         <th>Tổng thanh toán</th>
                         <th class="text-center">Thanh toán</th>
                         <th class="text-center">Trạng thái</th>
@@ -63,33 +76,38 @@
                 <tbody>
                     @forelse ($orders as $o)
                         <tr>
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input order-select-cb"
+                                       value="{{ $o->id }}" data-order-status="{{ $o->status }}"
+                                       aria-label="Chọn đơn {{ $o->order_code ?: '#' . $o->id }}">
+                            </td>
                             <td class="text-center fw-bold text-muted">{{ ($page - 1) * $pageSize + $loop->index + 1 }}</td>
                             <td class="text-center fw-bold text-primary">
                                 <span class="badge bg-light text-dark border px-2 py-1">{{ $o->order_code ?: '#' . $o->id }}</span>
                             </td>
                             <td>{{ $o->full_name }}</td>
-                            <td>{{ $o->phone }}</td>
-                            <td>{{ format_date($o->created_at) }}</td>
-                            <td class="text-center">{{ $o->items_count }} món</td>
-                            <td class="fw-bold">{{ format_price($o->total_amount) }}</td>
-                            <td class="text-center">
+                            <td class="text-nowrap">{{ $o->phone }}</td>
+                            <td class="text-nowrap">{{ format_date($o->created_at) }}</td>
+                            <td class="text-center text-nowrap">{{ $o->items_count }} món</td>
+                            <td class="fw-bold text-nowrap">{{ format_price($o->total_amount) }}</td>
+                            <td class="text-center" data-col="payment">
                                 <span class="badge-status {{ $o->payment_status === 'paid' ? 'badge-status-paid' : 'badge-status-unpaid' }}">
                                     {{ $o->payment_status === 'paid' ? 'Đã trả' : 'Chưa trả' }}
                                 </span>
                                 <div class="text-muted small mt-1">{{ payment_method_label($o->payment_method) }}</div>
                             </td>
-                            <td class="text-center">
+                            <td class="text-center" data-col="status">
                                 @include('admin.partials.order-status-badge', ['status' => $o->status])
                             </td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-outline-primary border-0" style="border-radius:8px"
+                                <button type="button" class="btn btn-sm btn-action-icon"
                                         title="Xem chi tiết đơn hàng" data-show-order="{{ $o->id }}">
-                                    {{ icon('eye', 18) }}
+                                    {{ icon('eye', 20) }}
                                 </button>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="text-center text-muted py-4">Không tìm thấy đơn hàng nào</td></tr>
+                        <tr><td colspan="11" class="text-center text-muted py-4">Không tìm thấy đơn hàng nào</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -146,9 +164,12 @@
 <script>
 (function () {
     var ORDERS_URL = @json(url('/admin/orders')) + '/';
+    var BULK_STATUS_URL = @json(route('admin.orders.bulk-status'));
+    var ACTIVE_STATUS = @json($status);
     var REOPEN_KEY = 'admin_orders_reopen';
     var FALLBACK_IMG = 'https://images.unsplash.com/photo-1551248429-40975aa4de74?w=500';
 
+    var ordersTableCard = document.getElementById('ordersTableCard');
     var modalEl = document.getElementById('orderModal');
     var modal = new bootstrap.Modal(modalEl);
     var titleEl = document.getElementById('orderModalTitle');
@@ -310,34 +331,109 @@
             });
     }
 
-    function handleStatusUpdate(id, nextStatus) {
-        var statusLabels = {
-            confirmed: 'Xác nhận đơn hàng',
-            shipping: 'Bắt đầu giao hàng',
-            delivered: 'Xác nhận hoàn thành giao hàng',
-            cancelled: 'Hủy đơn hàng này'
-        };
-        confirmDialog(
-            'Bạn có chắc chắn muốn thực hiện hành động: "' + statusLabels[nextStatus] + '"?',
-            'Xác nhận trạng thái đơn hàng',
-            nextStatus === 'cancelled' ? 'danger' : 'primary'
-        ).then(function (ok) {
-            if (!ok || updating) return;
+    function updateOrderRowInTable(o) {
+        var btn = document.querySelector('[data-show-order="' + o.id + '"]');
+        var tr = btn ? btn.closest('tr') : null;
+        if (!tr) return;
+        var payCell = tr.querySelector('[data-col="payment"]');
+        if (payCell) {
+            var paidBadge = payCell.querySelector('.badge-status');
+            if (paidBadge) {
+                var paid = o.paymentStatus === 'paid';
+                paidBadge.className = 'badge-status ' + (paid ? 'badge-status-paid' : 'badge-status-unpaid');
+                paidBadge.textContent = paid ? 'Đã trả' : 'Chưa trả';
+            }
+        }
+        var statusCell = tr.querySelector('[data-col="status"]');
+        if (statusCell) {
+            statusCell.innerHTML = '<span class="badge-status ' + getStatusBadgeClass(o.status) + '">' + esc(getStatusText(o.status)) + '</span>';
+        }
+        var cb = tr.querySelector('.order-select-cb');
+        if (cb) cb.dataset.orderStatus = o.status;
+    }
+
+    function refreshOrdersTable() {
+        if (!ordersTableCard) return Promise.resolve();
+        return fetch(window.location.href, {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (res) {
+                if (!res.ok) throw new Error('Refresh failed');
+                var finalUrl = res.url;
+                return res.text().then(function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var nextCard = doc.getElementById('ordersTableCard');
+                    if (nextCard) {
+                        ordersTableCard.innerHTML = nextCard.innerHTML;
+                    }
+                    if (finalUrl && finalUrl !== window.location.href) {
+                        try { history.replaceState(null, '', finalUrl); } catch (e) {}
+                    }
+                    syncBulkBar();
+                });
+            })
+            .catch(function () {});
+    }
+
+    function refreshQuickStats() {
+        if (!window.ADMIN || !window.ADMIN.quickStatsUrl) return;
+        api(window.ADMIN.quickStatsUrl).then(function (s) {
+            var pending = s.pendingOrders || 0, unread = s.unreadContacts || 0;
+            document.querySelectorAll('[data-qs="pendingOrders"]').forEach(function (e) { e.textContent = pending; });
+            document.querySelectorAll('[data-qs="unreadContacts"]').forEach(function (e) { e.textContent = unread; });
+            var badge = document.getElementById('notiCount');
+            if (badge) {
+                var count = pending + unread;
+                badge.textContent = count;
+                badge.style.display = count > 0 ? '' : 'none';
+            }
+        }).catch(function () {});
+    }
+
+    function handleStatusUpdate(id, nextStatus, clickedBtn) {
+        var submitUpdate = function () {
+            if (updating) return;
             updating = true;
+            var origHtml = clickedBtn ? clickedBtn.innerHTML : '';
             bodyEl.querySelectorAll('[data-next-status]').forEach(function (b) { b.disabled = true; });
+            if (clickedBtn) {
+                clickedBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span><span>Đang xử lý...</span>';
+            }
             api(ORDERS_URL + id + '/status', { method: 'PUT', data: { status: nextStatus } })
-                .then(function () {
-                    // Mở lại modal chi tiết (đã cập nhật) sau khi tải lại danh sách
-                    try { sessionStorage.setItem(REOPEN_KEY, String(id)); } catch (e) {}
-                    reloadWithToast('Cập nhật trạng thái đơn hàng thành công!');
+                .then(function (data) {
+                    updating = false;
+                    currentOrder = data;
+                    renderOrder(data);
+                    if (ACTIVE_STATUS !== '' && data.status !== ACTIVE_STATUS) {
+                        refreshOrdersTable();
+                    } else {
+                        updateOrderRowInTable(data);
+                    }
+                    refreshQuickStats();
+                    toast.success((data && data.message) || 'Cập nhật trạng thái đơn hàng thành công!');
                 })
                 .catch(function (err) {
                     console.error(err);
                     toast.error(err.message || 'Không thể cập nhật trạng thái đơn hàng!');
                     updating = false;
+                    if (clickedBtn && clickedBtn.isConnected) clickedBtn.innerHTML = origHtml;
                     bodyEl.querySelectorAll('[data-next-status]').forEach(function (b) { b.disabled = false; });
                 });
-        });
+        };
+
+        if (nextStatus === 'cancelled') {
+            confirmDialog(
+                'Bạn có chắc chắn muốn thực hiện hành động: "Hủy đơn hàng này"?',
+                'Xác nhận trạng thái đơn hàng',
+                'danger'
+            ).then(function (ok) {
+                if (ok) submitUpdate();
+            });
+            return;
+        }
+
+        submitUpdate();
     }
 
     function buildInvoiceHtml(order) {
@@ -394,8 +490,8 @@
                     '<div class="brand">' +
                         '<h1>Seafood Store</h1>' +
                         '<p>Hải sản tươi sống giao tận nơi</p>' +
-                        '<p>Hotline: 0987 654 321</p>' +
-                        '<p>Địa chỉ: 123 Đường Hải Sản, TP. HCM</p>' +
+                        '<p>Hotline: 0987832744</p>' +
+                        '<p>Địa chỉ: 302 Cầu Giấy, Hà Nội</p>' +
                     '</div>' +
                     '<div class="meta">' +
                         '<h2>Hóa đơn bán hàng</h2>' +
@@ -462,17 +558,168 @@
         }, 150);
     }
 
-    document.querySelectorAll('[data-show-order]').forEach(function (btn) {
-        btn.addEventListener('click', function () { handleShowDetails(btn.dataset.showOrder); });
-    });
-
     bodyEl.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-next-status]');
         if (!btn || !currentOrder || btn.disabled) return;
-        handleStatusUpdate(currentOrder.id, btn.dataset.nextStatus);
+        handleStatusUpdate(currentOrder.id, btn.dataset.nextStatus, btn);
     });
 
     printBtn.addEventListener('click', function () { handlePrintOrder(currentOrder); });
+
+    // ── Chọn nhiều đơn & xử lý hàng loạt (dùng event delegation trên ordersTableCard) ─
+    var bulkUpdating = false;
+
+    function getOrderCheckboxes() {
+        return Array.prototype.slice.call(document.querySelectorAll('.order-select-cb'));
+    }
+
+    function syncBulkBar() {
+        var selectAllEl = document.getElementById('selectAllOrders');
+        var bulkBarEl = document.getElementById('orderBulkBar');
+        var bulkCountEl = document.getElementById('bulkSelectedCount');
+        var bulkBtnsEl = document.getElementById('bulkActionButtons');
+        var cbs = getOrderCheckboxes();
+        var checked = cbs.filter(function (cb) { return cb.checked; });
+        if (selectAllEl) {
+            selectAllEl.checked = cbs.length > 0 && checked.length === cbs.length;
+            selectAllEl.indeterminate = checked.length > 0 && checked.length < cbs.length;
+        }
+        if (!bulkBarEl || !bulkCountEl || !bulkBtnsEl) return;
+
+        if (checked.length === 0) {
+            bulkBarEl.classList.add('d-none');
+            bulkBtnsEl.innerHTML = '';
+            return;
+        }
+
+        bulkBarEl.classList.remove('d-none');
+        bulkCountEl.textContent = checked.length;
+
+        var pendingCount = 0, confirmedCount = 0, shippingCount = 0, cancellableCount = 0;
+        checked.forEach(function (cb) {
+            var st = (cb.dataset.orderStatus || '').toLowerCase();
+            if (st === 'pending') pendingCount++;
+            else if (st === 'confirmed') confirmedCount++;
+            else if (st === 'shipping') shippingCount++;
+            if (st !== 'delivered' && st !== 'cancelled') cancellableCount++;
+        });
+
+        var btns = '';
+        if (cancellableCount > 0) {
+            btns += '<button type="button" class="btn btn-sm btn-outline-danger" data-bulk-status="cancelled" style="height:36px!important">' +
+                ic('x', 16) + '<span>Hủy đơn (' + cancellableCount + ')</span></button>';
+        }
+        if (pendingCount > 0) {
+            btns += '<button type="button" class="btn btn-sm btn-primary" data-bulk-status="confirmed" style="height:36px!important">' +
+                ic('check', 16) + '<span>Xác nhận đơn (' + pendingCount + ')</span></button>';
+        }
+        if (confirmedCount > 0) {
+            btns += '<button type="button" class="btn btn-sm btn-primary" data-bulk-status="shipping" style="height:36px!important">' +
+                ic('truck', 16) + '<span>Giao hàng (' + confirmedCount + ')</span></button>';
+        }
+        if (shippingCount > 0) {
+            btns += '<button type="button" class="btn btn-sm btn-success" data-bulk-status="delivered" style="height:36px!important">' +
+                ic('check', 16) + '<span>Hoàn thành (' + shippingCount + ')</span></button>';
+        }
+        if (!btns) {
+            btns = '<span class="text-muted small">Các đơn đã chọn đều đã hoàn tất hoặc đã hủy</span>';
+        }
+        bulkBtnsEl.innerHTML = btns;
+    }
+
+    if (ordersTableCard) {
+        ordersTableCard.addEventListener('change', function (e) {
+            if (!e.target) return;
+            if (e.target.id === 'selectAllOrders') {
+                var on = e.target.checked;
+                getOrderCheckboxes().forEach(function (cb) { cb.checked = on; });
+                syncBulkBar();
+            } else if (e.target.classList && e.target.classList.contains('order-select-cb')) {
+                syncBulkBar();
+            }
+        });
+
+        ordersTableCard.addEventListener('click', function (e) {
+            var showBtn = e.target.closest('[data-show-order]');
+            if (showBtn) {
+                handleShowDetails(showBtn.dataset.showOrder);
+                return;
+            }
+
+            if (e.target.closest('#btnClearOrderSelection')) {
+                getOrderCheckboxes().forEach(function (cb) { cb.checked = false; });
+                syncBulkBar();
+                return;
+            }
+
+            var btn = e.target.closest('[data-bulk-status]');
+            if (!btn || bulkUpdating) return;
+            var bulkBtnsEl = document.getElementById('bulkActionButtons');
+            var nextStatus = btn.dataset.bulkStatus;
+            var ids;
+            if (nextStatus === 'cancelled') {
+                ids = getOrderCheckboxes()
+                    .filter(function (cb) {
+                        var st = (cb.dataset.orderStatus || '').toLowerCase();
+                        return cb.checked && st !== 'delivered' && st !== 'cancelled';
+                    })
+                    .map(function (cb) { return parseInt(cb.value, 10); });
+            } else {
+                var requiredFrom = nextStatus === 'confirmed' ? 'pending' : (nextStatus === 'shipping' ? 'confirmed' : 'shipping');
+                ids = getOrderCheckboxes()
+                    .filter(function (cb) { return cb.checked && (cb.dataset.orderStatus || '').toLowerCase() === requiredFrom; })
+                    .map(function (cb) { return parseInt(cb.value, 10); });
+            }
+
+            if (!ids.length) {
+                toast.warning('Không có đơn hàng nào hợp lệ trong các đơn đã chọn!');
+                return;
+            }
+
+            var runBulkUpdate = function () {
+                bulkUpdating = true;
+                var origHtml = btn.innerHTML;
+                if (bulkBtnsEl) bulkBtnsEl.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span><span>Đang xử lý...</span>';
+
+                api(BULK_STATUS_URL, { method: 'PUT', data: { ids: ids, status: nextStatus } })
+                    .then(function (data) {
+                        bulkUpdating = false;
+                        if (ACTIVE_STATUS !== '' && nextStatus !== ACTIVE_STATUS) {
+                            refreshOrdersTable();
+                        } else {
+                            (data.orders || []).forEach(function (o) {
+                                updateOrderRowInTable(o);
+                            });
+                            getOrderCheckboxes().forEach(function (cb) { cb.checked = false; });
+                            syncBulkBar();
+                        }
+                        refreshQuickStats();
+                        toast.success((data && data.message) || 'Cập nhật đơn hàng thành công!');
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        bulkUpdating = false;
+                        if (btn.isConnected) btn.innerHTML = origHtml;
+                        if (bulkBtnsEl) bulkBtnsEl.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+                        toast.error(err.message || 'Không thể cập nhật trạng thái hàng loạt!');
+                    });
+            };
+
+            if (nextStatus === 'cancelled') {
+                confirmDialog(
+                    'Bạn có chắc chắn muốn hủy ' + ids.length + ' đơn hàng đã chọn không? Tồn kho sản phẩm sẽ được hoàn lại.',
+                    'Xác nhận hủy đơn hàng loạt',
+                    'danger'
+                ).then(function (ok) {
+                    if (ok) runBulkUpdate();
+                });
+                return;
+            }
+
+            runBulkUpdate();
+        });
+    }
 
     // Sau khi cập nhật trạng thái => tải lại trang và mở lại chi tiết đơn
     try {

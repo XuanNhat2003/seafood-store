@@ -14,7 +14,7 @@ class InventoryController extends Controller
     /** GET /admin/inventory (port AdminInventoryController.GetInventoryList; lọc/tìm kiếm làm ở client như React) */
     public function index(Request $request)
     {
-        $products = Product::with('category')
+        $products = Product::with('category.parent')
             ->orderBy('stock_quantity')
             ->orderBy('id')
             ->get();
@@ -24,14 +24,25 @@ class InventoryController extends Controller
         });
 
         $totalCount = $items->count();
-        $outOfStockCount = $items->filter(function ($i) { return $i['stockQuantity'] === 0; })->count();
-        $lowStockCount = $items->filter(function ($i) { return $i['stockQuantity'] > 0 && $i['isLowStock']; })->count();
-        $normalStockCount = $items->filter(function ($i) { return $i['stockQuantity'] > self::LOW_STOCK_THRESHOLD; })->count();
+        $outOfStockCount = $items->filter(function ($i) {
+            return $i['stockQuantity'] === 0;
+        })->count();
+        $lowStockCount = $items->filter(function ($i) {
+            return $i['stockQuantity'] > 0 && $i['isLowStock'];
+        })->count();
+        $normalStockCount = $items->filter(function ($i) {
+            return $i['stockQuantity'] > self::LOW_STOCK_THRESHOLD;
+        })->count();
 
         $categories = $this->orderedCategories();
 
         return view('admin.inventory', compact(
-            'items', 'categories', 'totalCount', 'outOfStockCount', 'lowStockCount', 'normalStockCount'
+            'items',
+            'categories',
+            'totalCount',
+            'outOfStockCount',
+            'lowStockCount',
+            'normalStockCount'
         ));
     }
 
@@ -47,7 +58,7 @@ class InventoryController extends Controller
         }
 
         $product = Product::with('category')->find(is_numeric($rawId) ? (int) $rawId : 0);
-        if (! $product) {
+        if (!$product) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
         }
 
@@ -72,17 +83,18 @@ class InventoryController extends Controller
         $stock = (int) $p->stock_quantity;
 
         return [
-            'id'            => $p->id,
-            'productCode'   => $p->product_code,
-            'productName'   => $p->name,
-            'categoryName'  => $p->category ? $p->category->name : '',
-            'imageUrl'      => $p->image_url,
-            'price'         => (float) $p->price,
+            'id' => $p->id,
+            'productCode' => $p->product_code,
+            'productName' => $p->name,
+            'categoryName' => $p->category ? $p->category->name : '',
+            'parentCategoryName' => ($p->category && $p->category->parent) ? $p->category->parent->name : '',
+            'imageUrl' => $p->image_url,
+            'price' => (float) $p->price,
             'stockQuantity' => $stock,
-            'unit'          => $p->unit,
-            'isActive'      => (bool) $p->is_active,
-            'isLowStock'    => $stock <= self::LOW_STOCK_THRESHOLD,
-            'updatedAt'     => $p->updated_at,
+            'unit' => $p->unit,
+            'isActive' => (bool) $p->is_active,
+            'isLowStock' => $stock <= self::LOW_STOCK_THRESHOLD,
+            'updatedAt' => $p->updated_at,
         ];
     }
 
@@ -106,7 +118,7 @@ class InventoryController extends Controller
         }
         $ids = $ordered->pluck('id')->all();
         foreach ($all as $c) {
-            if ($c->parent_id !== null && ! in_array($c->id, $ids, true)) {
+            if ($c->parent_id !== null && !in_array($c->id, $ids, true)) {
                 $ordered->push($c);
             }
         }

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    /** GET /admin/categories — danh sách phẳng sắp theo cây (cha rồi tới các con) */
+    /** GET /admin/categories — danh sách phân cấp (danh mục gốc + các danh mục con bên dưới) */
     public function index()
     {
         $all = Category::with('parent')->withCount('products')->get();
@@ -23,27 +23,43 @@ class CategoryController extends Controller
         $roots = $all->filter(function ($c) { return $c->parent_id === null; })->sort($sorter)->values();
 
         $ordered = collect();
+        $categoryTree = collect();
         $usedIds = [];
         foreach ($roots as $root) {
             $ordered->push($root);
             $usedIds[$root->id] = true;
-            $children = $all->filter(function ($c) use ($root) { return $c->parent_id === $root->id; })->sort($sorter);
+            $children = $all->filter(function ($c) use ($root) { return $c->parent_id === $root->id; })->sort($sorter)->values();
             foreach ($children as $ch) {
                 $ordered->push($ch);
                 $usedIds[$ch->id] = true;
             }
+            $root->children_list = $children;
+            $root->total_products_count = (int) $root->products_count + (int) $children->sum('products_count');
+            $categoryTree->push($root);
         }
+
         // Thêm các danh mục con "mồ côi" (cha không còn) để không bị mất
+        $orphans = collect();
         foreach ($all as $c) {
             if ($c->parent_id !== null && ! isset($usedIds[$c->id])) {
                 $ordered->push($c);
+                $orphans->push($c);
             }
         }
 
         $categories = $ordered;
-        $parentOptions = $all->filter(function ($c) { return $c->parent_id === null; })->sort($sorter)->values();
+        $parentOptions = $roots;
+        $rootCount = $categoryTree->count();
+        $childCount = $all->filter(function ($c) { return $c->parent_id !== null; })->count();
 
-        return view('admin.categories', compact('categories', 'parentOptions'));
+        return view('admin.categories', compact(
+            'categories',
+            'categoryTree',
+            'orphans',
+            'parentOptions',
+            'rootCount',
+            'childCount'
+        ));
     }
 
     /** Kiểm tra dữ liệu (kể cả độ dài theo cột DB để tránh lỗi SQL 500). Trả về thông báo lỗi hoặc null. */

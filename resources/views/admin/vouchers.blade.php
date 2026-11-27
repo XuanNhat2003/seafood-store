@@ -9,12 +9,47 @@
             <h4 class="fw-bold mb-1">Quản lý mã khuyến mãi</h4>
             <p class="text-muted small mb-0">Thiết lập các chương trình ưu đãi và giảm giá cho đơn hàng hải sản</p>
         </div>
-        <button type="button" id="btnAddVoucher"
-                class="btn btn-primary d-flex align-items-center gap-2 py-2 px-3"
-                style="border-radius:12px;background:var(--accent-gradient);border:none">
-            {{ icon('plus') }}
-            <span>Thêm mã mới</span>
-        </button>
+        <div class="d-flex gap-2">
+            <button type="button" id="btnGoldenHourConfig"
+                    class="btn btn-warning text-dark fw-semibold d-flex align-items-center gap-2 py-2 px-3"
+                    style="border-radius:12px">
+                {{ icon('clock') }}
+                <span>Cấu hình Giờ Vàng</span>
+            </button>
+            <button type="button" id="btnAddVoucher"
+                    class="btn btn-primary d-flex align-items-center gap-2 py-2 px-3"
+                    style="border-radius:12px;background:var(--accent-gradient);border:none">
+                {{ icon('plus') }}
+                <span>Thêm mã mới</span>
+            </button>
+        </div>
+    </div>
+
+    {{-- Golden Hour Summary Card --}}
+    <div class="card stat-card p-3 mb-4" style="border-left:4px solid #f59e0b">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="fw-bold">🔥 Khuyến mãi Giờ Vàng</span>
+                    @if ($goldenStatus['is_active'])
+                        <span class="badge bg-danger">Đang diễn ra ({{ $goldenStatus['active_slot']['start'] }} - {{ $goldenStatus['active_slot']['end'] }})</span>
+                    @elseif ($goldenStatus['enabled'])
+                        <span class="badge bg-info text-dark">Đang bật · Chờ khung giờ</span>
+                    @else
+                        <span class="badge bg-secondary">Đang tắt</span>
+                    @endif
+                    <span class="badge bg-warning text-dark">Giảm thêm {{ $goldenSettings['discount_percent'] }}%</span>
+                </div>
+                <div class="small text-muted">
+                    Khung giờ mỗi ngày:
+                    @foreach ($goldenSettings['slots'] as $s)
+                        <span class="badge bg-light text-dark border me-1">{{ $s['start'] }}–{{ $s['end'] }}</span>
+                    @endforeach
+                    · {{ $goldenSettings['mode'] === 'auto' ? 'Tự xoay vòng ' . $goldenSettings['daily_limit'] . ' SP mỗi ngày' : 'Chọn thủ công ' . count($goldenProductIds) . ' SP' }}
+                    (<a href="{{ route('promotions') }}" target="_blank" class="text-decoration-none">Xem trang khách hàng</a>)
+                </div>
+            </div>
+        </div>
     </div>
 
     {{-- Mini Stats Summary --}}
@@ -152,6 +187,100 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
+    </div>
+</div>
+
+{{-- Golden Hour Config Modal --}}
+<div class="modal fade" id="goldenHourModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modal-content-custom">
+            <div class="modal-header modal-header-custom">
+                <h5 class="modal-title fw-bold">Cấu hình Khuyến mãi Giờ Vàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="goldenHourForm">
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="ghEnabled" {{ $goldenSettings['enabled'] ? 'checked' : '' }}>
+                                <label class="form-check-label fw-semibold" for="ghEnabled">Bật chương trình Giờ Vàng</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Giảm thêm trong Giờ Vàng (%)</label>
+                            <input type="number" id="ghDiscountPercent" class="form-control form-control-custom"
+                                   min="1" max="80" value="{{ $goldenSettings['discount_percent'] }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label small fw-bold mb-0">Các khung giờ khuyến mãi hàng ngày</label>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddGhSlot">+ Thêm khung giờ</button>
+                        </div>
+                        <div id="ghSlotsContainer" class="d-flex flex-column gap-2">
+                            @foreach ($goldenSettings['slots'] as $slot)
+                                <div class="d-flex flex-wrap align-items-center gap-2 gh-slot-row">
+                                    <input type="text" class="form-control form-control-sm bg-light border-0" style="flex:1;min-width:140px"
+                                           placeholder="Tên khung giờ" data-slot-label value="{{ $slot['label'] }}">
+                                    <input type="time" class="form-control form-control-sm bg-light border-0" style="width:125px"
+                                           data-slot-start value="{{ $slot['start'] }}" required>
+                                    <span>→</span>
+                                    <input type="time" class="form-control form-control-sm bg-light border-0" style="width:125px"
+                                           data-slot-end value="{{ $slot['end'] }}" required>
+                                    <button type="button" class="btn btn-sm btn-outline-danger border-0" data-remove-slot title="Xóa khung giờ">✕</button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Cách chọn sản phẩm Giờ Vàng</label>
+                        <div class="row g-2">
+                            <div class="col-md-7">
+                                <select id="ghMode" class="form-select bg-light border-0 py-2" style="border-radius:12px">
+                                    <option value="auto" {{ $goldenSettings['mode'] === 'auto' ? 'selected' : '' }}>Tự động xoay vòng sản phẩm mới mỗi ngày</option>
+                                    <option value="manual" {{ $goldenSettings['mode'] === 'manual' ? 'selected' : '' }}>Tự chọn sản phẩm cố định bên dưới</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5" id="ghDailyLimitWrap" style="{{ $goldenSettings['mode'] === 'auto' ? '' : 'display:none' }}">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-0 small">Số SP/ngày</span>
+                                    <input type="number" id="ghDailyLimit" class="form-control bg-light border-0 py-2"
+                                           min="1" max="20" value="{{ $goldenSettings['daily_limit'] }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="ghManualProductsWrap" style="{{ $goldenSettings['mode'] === 'manual' ? '' : 'display:none' }}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <label class="form-label small fw-bold mb-0">Chọn sản phẩm săn sale Giờ Vàng (<span id="ghSelectedCount">{{ count($goldenProductIds) }}</span> đã chọn)</label>
+                            <input type="text" id="ghProductFilter" class="form-control form-control-sm bg-light border-0" style="width:220px" placeholder="Tìm nhanh sản phẩm...">
+                        </div>
+                        <div class="border rounded p-2" style="max-height:220px;overflow-y:auto" id="ghProductList">
+                            @foreach ($allProducts as $p)
+                                @php $checked = in_array((int) $p->id, $goldenProductIds, true); @endphp
+                                <label class="d-flex align-items-center justify-content-between py-1 px-2 rounded gh-prod-item"
+                                       data-prod-name="{{ mb_strtolower($p->name, 'UTF-8') }}" style="cursor:pointer">
+                                    <span class="d-flex align-items-center gap-2 small">
+                                        <input type="checkbox" class="form-check-input mt-0" name="ghProductIds[]" value="{{ $p->id }}" {{ $checked ? 'checked' : '' }}>
+                                        <span>{{ $p->name }}</span>
+                                    </span>
+                                    <span class="small text-muted text-nowrap">{{ format_price($p->base_effective_price) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-custom">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius:12px">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="ghSubmitBtn"
+                            style="border-radius:12px;background:var(--accent-gradient);border:none">Lưu cấu hình Giờ Vàng</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -388,6 +517,101 @@
                         .then(function () { reloadWithToast('Đã xóa mã khuyến mãi "' + code + '" thành công!'); })
                         .catch(function () { toast.error('Không thể xóa mã khuyến mãi!'); });
                 });
+        });
+    });
+
+    // ── Golden Hour Config ─────────────────────────────────────────────────
+    var ghModalEl = document.getElementById('goldenHourModal');
+    var ghModal = new bootstrap.Modal(ghModalEl);
+    var ghSlotsContainer = document.getElementById('ghSlotsContainer');
+    var ghSubmitBtn = document.getElementById('ghSubmitBtn');
+    var GH_URL = @json(route('admin.vouchers.golden-hour'));
+
+    document.getElementById('btnGoldenHourConfig').addEventListener('click', function () {
+        ghModal.show();
+    });
+
+    document.getElementById('btnAddGhSlot').addEventListener('click', function () {
+        var row = document.createElement('div');
+        row.className = 'd-flex flex-wrap align-items-center gap-2 gh-slot-row';
+        row.innerHTML =
+            '<input type="text" class="form-control form-control-sm bg-light border-0" style="flex:1;min-width:140px" placeholder="Tên khung giờ" data-slot-label value="Khung giờ mới">' +
+            '<input type="time" class="form-control form-control-sm bg-light border-0" style="width:125px" data-slot-start value="18:00" required>' +
+            '<span>→</span>' +
+            '<input type="time" class="form-control form-control-sm bg-light border-0" style="width:125px" data-slot-end value="20:00" required>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger border-0" data-remove-slot title="Xóa khung giờ">✕</button>';
+        ghSlotsContainer.appendChild(row);
+    });
+
+    ghSlotsContainer.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-remove-slot]');
+        if (!btn) return;
+        if (ghSlotsContainer.querySelectorAll('.gh-slot-row').length <= 1) {
+            toast.warning('Cần giữ ít nhất 1 khung giờ.');
+            return;
+        }
+        btn.closest('.gh-slot-row').remove();
+    });
+
+    document.getElementById('ghProductFilter').addEventListener('input', function () {
+        var kw = this.value.trim().toLowerCase();
+        document.querySelectorAll('.gh-prod-item').forEach(function (el) {
+            var match = el.getAttribute('data-prod-name').indexOf(kw) !== -1;
+            el.style.setProperty('display', match ? 'flex' : 'none', 'important');
+        });
+    });
+
+    document.getElementById('ghProductList').addEventListener('change', function () {
+        var count = document.querySelectorAll('input[name="ghProductIds[]"]:checked').length;
+        document.getElementById('ghSelectedCount').textContent = count;
+    });
+
+    var ghModeEl = document.getElementById('ghMode');
+    function syncGhModeUI() {
+        var isAuto = ghModeEl.value === 'auto';
+        document.getElementById('ghDailyLimitWrap').style.display = isAuto ? '' : 'none';
+        document.getElementById('ghManualProductsWrap').style.display = isAuto ? 'none' : '';
+    }
+    ghModeEl.addEventListener('change', syncGhModeUI);
+
+    document.getElementById('goldenHourForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var slots = [];
+        ghSlotsContainer.querySelectorAll('.gh-slot-row').forEach(function (row) {
+            slots.push({
+                label: row.querySelector('[data-slot-label]').value.trim(),
+                start: row.querySelector('[data-slot-start]').value,
+                end: row.querySelector('[data-slot-end]').value
+            });
+        });
+        var productIds = [];
+        document.querySelectorAll('input[name="ghProductIds[]"]:checked').forEach(function (cb) {
+            productIds.push(parseInt(cb.value, 10));
+        });
+        var mode = ghModeEl.value;
+        if (mode === 'manual' && !productIds.length) {
+            toast.warning('Vui lòng chọn ít nhất 1 sản phẩm khi dùng chế độ chọn thủ công.');
+            return;
+        }
+        ghSubmitBtn.disabled = true;
+        ghSubmitBtn.textContent = 'Đang lưu...';
+        api(GH_URL, {
+            method: 'POST',
+            data: {
+                enabled: document.getElementById('ghEnabled').checked,
+                mode: mode,
+                dailyLimit: parseInt(document.getElementById('ghDailyLimit').value, 10) || 5,
+                discountPercent: parseInt(document.getElementById('ghDiscountPercent').value, 10) || 15,
+                slots: slots,
+                productIds: productIds
+            }
+        }).then(function () {
+            ghModal.hide();
+            reloadWithToast('Đã lưu cấu hình Khuyến mãi Giờ Vàng!');
+        }).catch(function (err) {
+            toast.error(err.message || 'Không thể lưu cấu hình Giờ Vàng!');
+            ghSubmitBtn.disabled = false;
+            ghSubmitBtn.textContent = 'Lưu cấu hình Giờ Vàng';
         });
     });
 })();

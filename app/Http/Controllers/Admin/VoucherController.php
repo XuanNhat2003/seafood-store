@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Product;
 use App\Models\Voucher;
+use App\Services\GoldenHourService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -23,7 +25,50 @@ class VoucherController extends Controller
             return $v->expiry_date->lt($now);
         })->count();
 
-        return view('admin.vouchers', compact('vouchers', 'now', 'totalCount', 'activeCount', 'expiredCount'));
+        $goldenSettings = GoldenHourService::settings();
+        $goldenStatus = GoldenHourService::status();
+        $goldenProductIds = GoldenHourService::effectiveProductIds();
+        $allProducts = Product::where('is_active', true)
+            ->orderByDesc('is_featured')
+            ->orderBy('name')
+            ->get(['id', 'name', 'price', 'sale_price', 'stock_quantity', 'is_featured']);
+
+        return view('admin.vouchers', compact(
+            'vouchers',
+            'now',
+            'totalCount',
+            'activeCount',
+            'expiredCount',
+            'goldenSettings',
+            'goldenStatus',
+            'goldenProductIds',
+            'allProducts'
+        ));
+    }
+
+    /** POST /admin/vouchers/golden-hour */
+    public function saveGoldenHour(Request $request)
+    {
+        $mode = $request->input('mode', 'auto') === 'manual' ? 'manual' : 'auto';
+        $productIds = $request->input('productIds', []);
+        if ($mode === 'manual' && empty($productIds)) {
+            return response()->json(['message' => 'Ở chế độ chọn thủ công, vui lòng chọn ít nhất 1 sản phẩm.'], 400);
+        }
+
+        $result = GoldenHourService::saveSettings([
+            'enabled'          => filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN),
+            'mode'             => $mode,
+            'daily_limit'      => $request->input('dailyLimit', 5),
+            'discount_percent' => $request->input('discountPercent', 15),
+            'slots'            => $request->input('slots', []),
+            'product_ids'      => $productIds,
+        ]);
+
+        if ($result !== true) {
+            return response()->json(['message' => $result], 400);
+        }
+
+        return response()->json(['message' => 'Đã cập nhật cấu hình Khuyến mãi Giờ Vàng!']);
     }
 
     /** POST /admin/vouchers */

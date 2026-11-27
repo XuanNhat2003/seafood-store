@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/toastify/ReactToastify.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/shop.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/common.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/shop.css') }}?v={{ filemtime(public_path('css/shop.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/common.css') }}?v={{ filemtime(public_path('css/common.css')) }}">
     @stack('styles')
 </head>
 <body>
@@ -140,7 +140,7 @@
                 @endforeach
             </div>
 
-            <a href="{{ url('/san-pham') }}" class="shop-nav-promo">🔥 Khuyến mãi giờ vàng</a>
+            <a href="{{ route('promotions') }}" class="shop-nav-promo">🔥 Khuyến mãi giờ vàng</a>
         </div>
     </nav>
 
@@ -153,7 +153,7 @@
     <div class="shop-floats">
         <a href="#" class="shop-float zalo">Chat Zalo</a>
         <a href="#" class="shop-float fb">Chat Facebook</a>
-        <a href="tel:0999999999" class="shop-float phone">Hotline: 0987832744</a>
+        <a href="tel:0987832744" class="shop-float phone">Hotline: 0987832744</a>
     </div>
 
     {{-- Footer --}}
@@ -168,13 +168,14 @@
             </div>
             <div>
                 <h5>THÔNG TIN LIÊN HỆ</h5>
-                <a href="#">📍 123 Đường Hải Sản, Q.1, TP.HCM</a>
-                <a href="tel:0999999999">📞 0987832744</a>
+                <a href="#">📍 302 Cầu Giấy, Hà Nội</a>
+                <a href="tel:0987832744">📞 0987832744</a>
                 <a href="mailto:phamxuannhat2706@gmail.com">✉️ phamxuannhat2706@gmail.com</a>
             </div>
             <div>
                 <h5>CHÍNH SÁCH CHUNG</h5>
                 <a href="{{ url('/gioi-thieu') }}">Giới thiệu</a>
+                <a href="{{ route('promotions') }}">Mã khuyến mãi</a>
                 <a href="#">Chính sách vận chuyển</a>
                 <a href="#">Chính sách bảo hành</a>
                 <a href="#">Chính sách đổi trả</a>
@@ -187,7 +188,7 @@
             </div>
         </div>
         <div class="shop-footer-bottom">
-            © 2025 Hải Sản Tươi Ngon. Đồ án thực tập — Website thương mại điện tử hải sản.
+            © Hải Sản Tươi Ngon. Đồ án thực tập — Website thương mại điện tử hải sản.
         </div>
     </footer>
 </div>

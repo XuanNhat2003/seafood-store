@@ -34,7 +34,20 @@ class ProductController extends Controller
         }
 
         if ($categoryId !== '') {
-            $query->where('category_id', $categoryId);
+            // Bao gồm cả sản phẩm thuộc các danh mục con khi lọc theo danh mục cha
+            $allCats = Category::select('id', 'parent_id')->get();
+            $catIds = [$categoryId];
+            $queue = [$categoryId];
+            while (! empty($queue)) {
+                $pid = array_shift($queue);
+                foreach ($allCats as $cat) {
+                    if ((int) $cat->parent_id === $pid && ! in_array((int) $cat->id, $catIds, true)) {
+                        $catIds[] = (int) $cat->id;
+                        $queue[] = (int) $cat->id;
+                    }
+                }
+            }
+            $query->whereIn('category_id', $catIds);
         }
 
         $products = $query->orderByDesc('created_at')->orderByDesc('id')

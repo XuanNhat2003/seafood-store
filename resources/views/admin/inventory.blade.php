@@ -85,7 +85,7 @@
                 <select id="invCategory" class="form-select bg-light border-0" style="border-radius:8px">
                     <option value="">Tất cả danh mục</option>
                     @foreach ($categories as $c)
-                        <option value="{{ $c->name }}">{{ $c->name }}</option>
+                        <option value="{{ $c->name }}">{{ $c->parent_id !== null ? '— ' . $c->name : $c->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -142,6 +142,7 @@
                             data-code="{{ mb_strtolower($code, 'UTF-8') }}"
                             data-id="{{ $item['id'] }}"
                             data-category="{{ $item['categoryName'] }}"
+                            data-parent-category="{{ $item['parentCategoryName'] }}"
                             data-stock="{{ $item['stockQuantity'] }}"
                             data-low="{{ $item['isLowStock'] ? '1' : '0' }}">
                             <td>
@@ -262,7 +263,7 @@
                 d.name.indexOf(keyword) !== -1 ||
                 d.code.indexOf(keyword) !== -1 ||
                 String(d.id).indexOf(keyword) !== -1;
-            var matchesCategory = cat ? d.category === cat : true;
+            var matchesCategory = cat ? (d.category === cat || d.parentCategory === cat) : true;
             var matchesStock = true;
             if (stockFilter === 'out') matchesStock = stock === 0;
             else if (stockFilter === 'low') matchesStock = stock > 0 && isLow;
