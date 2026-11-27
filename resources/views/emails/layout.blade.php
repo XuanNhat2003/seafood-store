@@ -70,7 +70,7 @@
                 @endisset
                 <tr>
                     <td style="background:#0e63b0;color:#cfe6fa;text-align:center;padding:14px;font-size:12px;">
-                        📍 123 Đường Hải Sản, Q.1, TP.HCM · 📞 0987832744<br>
+                        📍 302 Cầu Giấy, Hà Nội · 📞 0987832744<br>
                         © 2025 Hải Sản Tươi Ngon
                     </td>
                 </tr>

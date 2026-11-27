@@ -5,7 +5,7 @@
 @php
     $HIGHLIGHTS = [
         ['icon' => 'droplet', 'title' => 'Tươi sống mỗi ngày', 'desc' => 'Hải sản được nhập trực tiếp từ tàu cá và nuôi giữ trong bể oxy, đảm bảo độ tươi sống đến tận tay bạn.'],
-        ['icon' => 'truck', 'title' => 'Giao hàng thần tốc', 'desc' => 'Giao nhanh trong vòng 2 giờ tại nội thành TP.HCM, đóng gói giữ lạnh chuyên nghiệp.'],
+        ['icon' => 'truck', 'title' => 'Giao hàng thần tốc', 'desc' => 'Giao nhanh trong vòng 2 giờ tại nội thành Hà Nội, đóng gói giữ lạnh chuyên nghiệp.'],
         ['icon' => 'tag', 'title' => 'Giá tận gốc', 'desc' => 'Cam kết giá tốt nhờ liên kết trực tiếp với ngư dân và vùng nuôi, không qua trung gian.'],
     ];
 @endphp

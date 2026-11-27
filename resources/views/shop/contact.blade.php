@@ -19,7 +19,7 @@
                 {{ icon('map-pin', 20, 'text-shop-orange me-2 mt-1') }}
                 <div>
                     <strong>Địa chỉ</strong>
-                    <div class="text-muted">123 Đường Hải Sản, Q.1, TP.HCM</div>
+                    <div class="text-muted">302 Cầu Giấy, Hà Nội</div>
                 </div>
             </div>
             <div class="d-flex align-items-start mb-3">

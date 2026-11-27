@@ -858,7 +858,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'admin@seafood.com','$2y$10$V4sFnSmxwmOA8eq7UF6uTeJagtfjIdtA6.OW9hn7rW1hcgOMxZfbG','Quản Trị Viên','0987654321','123 Đường Hải Sản, Quận 1, TP. HCM','admin',1,NULL,'2026-04-17 03:54:36','2026-10-18 01:13:28');
+INSERT INTO `users` VALUES (1,'admin@seafood.com','$2y$10$V4sFnSmxwmOA8eq7UF6uTeJagtfjIdtA6.OW9hn7rW1hcgOMxZfbG','Quản Trị Viên','0987654321','302 Cầu Giấy, Hà Nội','admin',1,NULL,'2026-04-17 03:54:36','2026-10-18 01:13:28');
 INSERT INTO `users` VALUES (2,'namlh@gmail.com','$2a$11$9s8uIQs9WwJH27wA9jRCUe/MhmWea7KBcOD051xr5kECIrkunu.Fu','Lê Hoàng Nam','0933111222','789 Lê Lợi, Gò Vấp, TP. HCM','customer',1,NULL,'2026-07-13 03:54:37','2026-10-16 03:54:37');
 INSERT INTO `users` VALUES (3,'chipq@gmail.com','$2a$11$9s8uIQs9WwJH27wA9jRCUe/MhmWea7KBcOD051xr5kECIrkunu.Fu','Phạm Quỳnh Chi','0944555666','456 Nguyễn Trãi, Quận 5, TP. HCM','customer',1,NULL,'2026-07-20 03:54:37','2026-10-16 03:54:37');
 INSERT INTO `users` VALUES (4,'dungtv@gmail.com','$2a$11$9s8uIQs9WwJH27wA9jRCUe/MhmWea7KBcOD051xr5kECIrkunu.Fu','Trần Văn Dũng','0905001122','12 Trần Hưng Đạo, Quận 1, TP. HCM','customer',1,NULL,'2026-08-01 03:54:37','2026-10-16 03:54:37');
