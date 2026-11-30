@@ -1,8 +1,6 @@
 # Hải Sản Tươi Ngon — Laravel 8 (XAMPP PHP 7.4)
 
-Bản chuyển đổi của website bán hải sản (trước đây: ASP.NET Core API + PostgreSQL + React) sang
-**Laravel 8 + Blade + MySQL**, chạy được trên **XAMPP 7.4.16**. Giao diện, chức năng và nghiệp vụ được giữ như bản cũ,
-thêm **gửi email đơn hàng qua SMTP** và **thanh toán online VNPay (sandbox)**.
+Website bán hải sản xây dựng trên **Laravel 8 + Blade + MySQL**, tương thích **XAMPP 7.4.16**, hỗ trợ **gửi email đơn hàng qua SMTP** và **thanh toán online VNPay (sandbox)**.
 
 ## 1. Cài đặt
 
@@ -65,7 +63,16 @@ VNPAY_IPN_URL="${APP_URL}/api/vnpay-ipn"
   "Thanh toán ngay qua VNPay" lại trong chi tiết đơn hàng.
 - IPN (`/api/vnpay-ipn`) chỉ hoạt động khi website có URL public (vd. dùng ngrok); ở localhost, kết quả được cập nhật qua return URL.
 
-## 6. Lưu ý vận hành (quan trọng)
+## 6. Kiểm thử tự động & CI
+
+- Bộ test PHPUnit chạy hoàn toàn cô lập bằng SQLite `:memory:` (không ảnh hưởng database MySQL XAMPP):
+  ```bash
+  php artisan test
+  ```
+- Phạm vi kiểm thử: `Unit/VnpayServiceTest` (ký/xác thực chữ ký & `applyResult`), `Feature/CartStockTest` (tồn kho khi thêm/cập nhật giỏ hàng), `Feature/CheckoutTest` (tạo đơn COD, rollback khi thiếu kho, voucher), `Feature/VnpayFlowTest` (`/api/vnpay-ipn` & `/thanh-toan/vnpay-return`), `Feature/AuthAndAccessTest` (phân quyền `customer`/`staff`/`admin`).
+- Workflow CI tự động được cấu hình tại `.github/workflows/ci.yml` (tự chạy `composer install` + `php artisan test` mỗi khi push/PR vào `main`).
+
+## 7. Lưu ý vận hành (quan trọng)
 
 - **Cấu hình được cache** (`bootstrap/cache/config.php`) để tránh lỗi ngẫu nhiên "No application encryption key"
   của PHP thread-safe trên XAMPP Windows khi có nhiều request cùng lúc.
@@ -75,7 +82,7 @@ VNPAY_IPN_URL="${APP_URL}/api/vnpay-ipn"
 - Đăng nhập (khách & admin) giới hạn 10 lần/phút mỗi IP để chống dò mật khẩu.
 - Không xóa thư mục `public/uploads` (ảnh tải lên từ trang quản trị).
 
-## 7. Cấu trúc chính
+## 8. Cấu trúc chính
 
 ```
 app/Http/Controllers/Shop/*     # trang khách hàng, giỏ hàng, thanh toán, VNPay

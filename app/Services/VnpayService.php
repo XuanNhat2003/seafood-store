@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tích hợp cổng thanh toán VNPay (phiên bản 2.1.0).
@@ -79,32 +80,37 @@ class VnpayService
     }
 
     /**
-     * Cập nhật đơn hàng theo kết quả VNPay. Trả về [Order|null, string code]
-     *  code: ok | not_found | invalid_amount | already | failed
+     * Cập nhật đơn hàng theo kết quả VNPay (bọc transaction + lockForUpdate để chống trùng lặp).
+     * Trả về [Order|null, string code]: ok | not_found | invalid_amount | already | failed
      */
     public function applyResult(array $input)
     {
-        $order = Order::where('vnpay_txn_ref', $input['vnp_TxnRef'] ?? '')->first();
-        if (! $order) {
-            return [null, 'not_found'];
-        }
-        if ((int) ($input['vnp_Amount'] ?? 0) !== (int) round($order->total_amount) * 100) {
-            return [$order, 'invalid_amount'];
-        }
-        if ($order->payment_status === 'paid') {
-            return [$order, 'already'];
-        }
-        if (! $this->isSuccess($input)) {
-            return [$order, 'failed'];
-        }
+        return DB::transaction(function () use ($input) {
+            $order = Order::where('vnpay_txn_ref', $input['vnp_TxnRef'] ?? '')
+                ->lockForUpdate()
+                ->first();
 
-        $order->payment_status = 'paid';
-        $order->paid_at = now();
-        $order->vnpay_transaction_no = $input['vnp_TransactionNo'] ?? null;
-        $order->vnpay_bank_code = $input['vnp_BankCode'] ?? null;
-        $order->save();
+            if (! $order) {
+                return [null, 'not_found'];
+            }
+            if ((int) ($input['vnp_Amount'] ?? 0) !== (int) round($order->total_amount) * 100) {
+                return [$order, 'invalid_amount'];
+            }
+            if ($order->payment_status === 'paid') {
+                return [$order, 'already'];
+            }
+            if (! $this->isSuccess($input)) {
+                return [$order, 'failed'];
+            }
 
-        return [$order, 'ok'];
+            $order->payment_status = 'paid';
+            $order->paid_at = now();
+            $order->vnpay_transaction_no = $input['vnp_TransactionNo'] ?? null;
+            $order->vnpay_bank_code = $input['vnp_BankCode'] ?? null;
+            $order->save();
+
+            return [$order, 'ok'];
+        });
     }
 
     /** Thông báo lỗi theo mã phản hồi VNPay */
