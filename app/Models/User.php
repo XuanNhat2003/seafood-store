@@ -68,7 +68,11 @@ class User extends Authenticatable
     /** Lấy (hoặc tạo) giỏ hàng của user */
     public function getOrCreateCart()
     {
-        return $this->cart ?: $this->cart()->create();
+        if (! $this->cart) {
+            $this->setRelation('cart', $this->cart()->firstOrCreate([]));
+        }
+
+        return $this->cart;
     }
 
     /** "KH001" như trang quản trị người dùng */

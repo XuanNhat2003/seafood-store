@@ -31,6 +31,7 @@ class Cart extends Model
                 'salePrice'      => $ci->product->is_golden_hour_active ? $ci->product->golden_hour_price : null,
                 'effectivePrice' => $ci->product->effective_price,
                 'quantity'     => $ci->quantity,
+                'stockQuantity' => (int) $ci->product->stock_quantity,
                 'unit'         => $ci->product->unit,
                 'subtotal'     => $ci->subtotal,
             ];

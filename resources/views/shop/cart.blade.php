@@ -37,7 +37,7 @@
                 '</div>' +
                 '<div class="qty-stepper">' +
                     '<button type="button" data-act="dec" ' + (item.quantity <= 1 ? 'disabled' : '') + ' aria-label="Giảm">' + ic('minus') + '</button>' +
-                    '<input type="number" min="1" value="' + item.quantity + '" data-act="input">' +
+                    '<input type="number" min="1"' + (item.stockQuantity > 0 ? ' max="' + item.stockQuantity + '"' : '') + ' value="' + item.quantity + '" data-act="input">' +
                     '<button type="button" data-act="inc" aria-label="Tăng">' + ic('plus') + '</button>' +
                 '</div>' +
                 '<div class="cart-row-subtotal fw-bold">' + formatPrice(item.subtotal) + '</div>' +

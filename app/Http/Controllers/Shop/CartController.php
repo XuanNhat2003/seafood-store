@@ -30,8 +30,8 @@ class CartController extends Controller
 
         // Kiểm tra tồn kho theo TỔNG số lượng mong muốn (đã có trong giỏ + thêm mới)
         $desired = ($existing ? $existing->quantity : 0) + $quantity;
-        if ($product->stock_quantity < $desired) {
-            return response()->json(['message' => 'Không đủ hàng trong kho. Còn lại: ' . $product->stock_quantity . '.'], 400);
+        if ($error = $this->validateStock($product, $desired)) {
+            return $error;
         }
 
         if ($existing) {
@@ -53,7 +53,7 @@ class CartController extends Controller
     public function update(Request $request, $itemId)
     {
         $cart = $request->user()->getOrCreateCart();
-        $item = $cart->items()->where('id', $itemId)->first();
+        $item = $cart->items()->with('product')->where('id', $itemId)->first();
         if (! $item) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm trong giỏ hàng.'], 404);
         }
@@ -62,12 +62,33 @@ class CartController extends Controller
         if ($qty <= 0) {
             $item->delete();
         } else {
+            if ($error = $this->validateStock($item->product, $qty)) {
+                return $error;
+            }
             $item->quantity = $qty;
             $item->save();
         }
         $cart->touch();
 
         return response()->json($cart->toCartArray());
+    }
+
+    /**
+     * Kiểm tra sản phẩm còn kinh doanh và đủ tồn kho cho số lượng yêu cầu.
+     */
+    private function validateStock(?Product $product, int $desiredQty)
+    {
+        if (! $product || ! $product->is_active) {
+            return response()->json(['message' => 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'], 400);
+        }
+        if ($product->stock_quantity < $desiredQty) {
+            return response()->json([
+                'message'     => 'Không đủ hàng trong kho. Còn lại: ' . $product->stock_quantity . '.',
+                'maxQuantity' => (int) $product->stock_quantity,
+            ], 400);
+        }
+
+        return null;
     }
 
     public function remove(Request $request, $itemId)
