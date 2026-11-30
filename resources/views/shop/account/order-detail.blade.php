@@ -25,7 +25,7 @@
     $currentIndex = $currentIndex === false ? -1 : $currentIndex;
     $fillPercent = $currentIndex > 0 ? ($currentIndex / 3) * 100 : 0;
     $pmLabel = $order->payment_method === 'cod' ? 'Thanh toán khi nhận hàng'
-        : ($order->payment_method === 'bank' ? 'Chuyển khoản' : ($order->payment_method === 'vnpay' ? 'VNPay' : ($order->payment_method ?: '-')));
+        : ($order->payment_method === 'vnpay' ? 'VNPay' : ($order->payment_method ?: '-'));
 @endphp
 <div class="order-detail">
     <a href="{{ route('account.orders') }}" class="shop-link-action mb-3 d-inline-flex">{{ icon('arrow-left') }} Quay lại danh sách đơn hàng</a>

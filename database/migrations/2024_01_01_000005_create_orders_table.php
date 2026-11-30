@@ -16,7 +16,7 @@ class CreateOrdersTable extends Migration
             $table->string('phone', 30);
             $table->text('shipping_address');
             $table->text('note')->nullable();
-            $table->string('payment_method', 20)->default('cod');    // cod | bank | vnpay
+            $table->string('payment_method', 20)->default('cod');    // cod | vnpay
             $table->string('payment_status', 20)->default('unpaid'); // unpaid | paid
             $table->string('status', 20)->default('pending');        // pending | confirmed | shipping | delivered | cancelled
             $table->decimal('sub_total', 18, 2)->default(0);         // sum of items before discount

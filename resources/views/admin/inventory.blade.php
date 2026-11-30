@@ -176,13 +176,23 @@
                                 @endif
                             </td>
                             <td class="text-muted small">{{ format_date($item['updatedAt']) }}</td>
-                            <td class="text-end">
-                                <button type="button" data-import='@json($json)'
-                                        class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1 ms-auto py-2 px-3"
-                                        style="border-radius:10px">
-                                    {{ icon('plus') }}
-                                    <span>Nhập thêm hàng</span>
-                                </button>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                    <button type="button" data-edit-stock='@json($json)'
+                                            title="Sửa tồn kho"
+                                            class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-1 px-2 text-nowrap"
+                                            style="border-radius:8px;font-size:0.8rem">
+                                        {{ icon('edit-2', 14) }}
+                                        <span>Sửa</span>
+                                    </button>
+                                    <button type="button" data-import='@json($json)'
+                                            title="Nhập thêm hàng"
+                                            class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 py-1 px-2 text-nowrap"
+                                            style="border-radius:8px;font-size:0.8rem">
+                                        {{ icon('plus', 14) }}
+                                        <span>Nhập</span>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -238,12 +248,57 @@
         </div>
     </div>
 </div>
+
+{{-- Edit Stock Modal --}}
+<div class="modal fade" id="editStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content modal-content-custom">
+            <div class="modal-header modal-header-custom">
+                <h5 class="modal-title fw-bold">Sửa số lượng tồn kho</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editStockForm">
+                <div class="modal-body p-4">
+                    <div>
+                        <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-4 mb-4">
+                            <img src="" alt="" id="editImg" class="product-img-thumb" style="width:56px;height:56px">
+                            <div>
+                                <h6 class="fw-bold mb-1" id="editName"></h6>
+                                <p class="text-muted small mb-0">
+                                    Tồn kho hiện tại: <strong class="text-primary" id="editCurrentStock"></strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-bold">Số lượng tồn kho mới (<span id="editUnit"></span>)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0">{{ icon('edit-2') }}</span>
+                                <input type="number" name="stockQuantity" class="form-control bg-light border-0 py-2 fs-5 fw-bold"
+                                       style="border-radius:0 12px 12px 0" required min="0" max="2147483647" value="0">
+                            </div>
+                            <div class="form-text text-muted">
+                                Giá trị mới sẽ thay thế trực tiếp số lượng tồn kho hiện tại (nhập 0 nếu hết hàng).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-custom">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius:12px">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="editSubmit"
+                            style="border-radius:12px;background:var(--accent-gradient);border:none">Lưu tồn kho</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
 (function () {
     var IMPORT_URL = @json(route('admin.inventory.import'));
+    var UPDATE_URL = @json(route('admin.inventory.update'));
 
     // ── Filters (client-side, như React) ───────────────────────────────────
     var searchEl = document.getElementById('invSearch');
@@ -342,6 +397,51 @@
                 submitting = false;
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Xác nhận nhập kho';
+            });
+    });
+
+    // ── Edit stock modal ───────────────────────────────────────────────────
+    var editModalEl = document.getElementById('editStockModal');
+    var editModal = new bootstrap.Modal(editModalEl);
+    var editForm = document.getElementById('editStockForm');
+    var editQtyInput = editForm.elements.stockQuantity;
+    var editSubmitBtn = document.getElementById('editSubmit');
+    var selectedEdit = null, editSubmitting = false;
+
+    document.querySelectorAll('[data-edit-stock]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            selectedEdit = JSON.parse(btn.dataset.editStock);
+            document.getElementById('editImg').src = selectedEdit.imageUrl;
+            document.getElementById('editImg').alt = selectedEdit.productName;
+            document.getElementById('editName').textContent = selectedEdit.productName;
+            document.getElementById('editCurrentStock').textContent = selectedEdit.stockQuantity + ' ' + selectedEdit.unit;
+            document.getElementById('editUnit').textContent = selectedEdit.unit;
+            editQtyInput.value = String(selectedEdit.stockQuantity);
+            editModal.show();
+        });
+    });
+
+    editForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (editSubmitting || !selectedEdit) return;
+        var raw = editQtyInput.value.trim();
+        var qty = Number(raw);
+        if (raw === '' || !Number.isInteger(qty) || qty < 0) {
+            return toast.error('Số lượng tồn kho phải là số nguyên lớn hơn hoặc bằng 0!');
+        }
+        editSubmitting = true;
+        editSubmitBtn.disabled = true;
+        editSubmitBtn.textContent = 'Đang lưu...';
+        api(UPDATE_URL, { method: 'PUT', data: { productId: selectedEdit.id, stockQuantity: qty } })
+            .then(function () {
+                editModal.hide();
+                reloadWithToast('Đã cập nhật tồn kho sản phẩm "' + selectedEdit.productName + '" thành ' + qty + ' ' + selectedEdit.unit + '!');
+            })
+            .catch(function (err) {
+                toast.error(err.message || 'Có lỗi xảy ra khi cập nhật tồn kho!');
+                editSubmitting = false;
+                editSubmitBtn.disabled = false;
+                editSubmitBtn.textContent = 'Lưu tồn kho';
             });
     });
 })();

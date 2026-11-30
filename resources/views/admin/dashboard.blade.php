@@ -3,11 +3,40 @@
 @section('title', 'Dashboard - Seafood Admin')
 
 @php
+    $isAdmin = auth()->user() && auth()->user()->isAdmin();
     $statCards = [
-        ['title' => 'Doanh thu (Đã giao)', 'value' => format_price($totalRevenue), 'icon' => 'dollar-sign', 'bg' => 'rgba(16, 185, 129, 0.1)', 'color' => '#10b981'],
-        ['title' => 'Tổng số đơn hàng', 'value' => $totalOrders, 'icon' => 'shopping-cart', 'bg' => 'rgba(59, 130, 246, 0.1)', 'color' => '#3b82f6'],
-        ['title' => 'Sản phẩm đang bán', 'value' => $totalProducts, 'icon' => 'shopping-bag', 'bg' => 'rgba(14, 165, 233, 0.1)', 'color' => '#0ea5e9'],
-        ['title' => 'Khách hàng đăng ký', 'value' => $totalUsers, 'icon' => 'users', 'bg' => 'rgba(139, 92, 246, 0.1)', 'color' => '#8b5cf6'],
+        [
+            'title' => 'Doanh thu (Đã giao)',
+            'value' => format_price($totalRevenue),
+            'icon' => 'dollar-sign',
+            'bg' => 'rgba(16, 185, 129, 0.1)',
+            'color' => '#10b981',
+            'url' => $isAdmin ? route('admin.reports.index') : route('admin.orders.index', ['status' => 'delivered']),
+        ],
+        [
+            'title' => 'Tổng số đơn hàng',
+            'value' => $totalOrders,
+            'icon' => 'shopping-cart',
+            'bg' => 'rgba(59, 130, 246, 0.1)',
+            'color' => '#3b82f6',
+            'url' => route('admin.orders.index'),
+        ],
+        [
+            'title' => 'Sản phẩm đang bán',
+            'value' => $totalProducts,
+            'icon' => 'shopping-bag',
+            'bg' => 'rgba(14, 165, 233, 0.1)',
+            'color' => '#0ea5e9',
+            'url' => route('admin.products.index'),
+        ],
+        [
+            'title' => 'Khách hàng đăng ký',
+            'value' => $totalUsers,
+            'icon' => 'users',
+            'bg' => 'rgba(139, 92, 246, 0.1)',
+            'color' => '#8b5cf6',
+            'url' => $isAdmin ? route('admin.users.index') : null,
+        ],
     ];
 @endphp
 
@@ -38,7 +67,11 @@
     <div class="row g-4 mb-4">
         @foreach ($statCards as $card)
             <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card stat-card p-3">
+                @if ($card['url'])
+                    <a href="{{ $card['url'] }}" class="card stat-card p-3 text-decoration-none text-reset d-block">
+                @else
+                    <div class="card stat-card p-3">
+                @endif
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
                             <p class="stat-label">{{ $card['title'] }}</p>
@@ -48,7 +81,11 @@
                             {{ icon($card['icon']) }}
                         </div>
                     </div>
-                </div>
+                @if ($card['url'])
+                    </a>
+                @else
+                    </div>
+                @endif
             </div>
         @endforeach
     </div>

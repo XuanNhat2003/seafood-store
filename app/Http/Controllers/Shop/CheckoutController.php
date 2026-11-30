@@ -57,7 +57,7 @@ class CheckoutController extends Controller
             'phone'            => 'required|string|max:30',
             'shipping_address' => 'required|string',
             'note'             => 'nullable|string',
-            'payment_method'   => 'required|in:cod,bank,vnpay',
+            'payment_method'   => 'required|in:cod,vnpay',
             'voucher_code'     => 'nullable|string|max:50',
         ], [
             'full_name.required'        => 'Vui lòng điền đầy đủ thông tin giao hàng.',
@@ -153,7 +153,7 @@ class CheckoutController extends Controller
             return redirect()->away($vnpay->createPaymentUrl($order, $request->ip()));
         }
 
-        // Email xác nhận đơn hàng COD / chuyển khoản (lỗi mail không ảnh hưởng đơn hàng)
+        // Email xác nhận đơn hàng COD (lỗi mail không ảnh hưởng đơn hàng)
         OrderMailer::sendConfirmation($order, $user->email);
 
         return redirect()->route('account.orders.show', $order->id)->with('success', 'Đặt hàng thành công!');

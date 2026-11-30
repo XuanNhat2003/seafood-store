@@ -27,10 +27,6 @@ Route::post('/dang-xuat', [Shop\AuthController::class, 'logout'])->name('logout'
 
 // VNPay redirect người dùng về sau khi thanh toán
 Route::get('/thanh-toan/vnpay-return', [Shop\VnpayController::class, 'return'])->name('vnpay.return');
-// Chatbot
-Route::post('/chat/send', [Shop\ChatBotController::class, 'reply'])
-    ->middleware('throttle:20,1')
-    ->name('chat.send');
 
 /*
 |--------------------------------------------------------------------------
@@ -111,6 +107,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     // 4. Kho hàng
     Route::get('/inventory', [Admin\InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory/import', [Admin\InventoryController::class, 'import'])->name('inventory.import');
+    Route::put('/inventory/update', [Admin\InventoryController::class, 'update'])->name('inventory.update');
 
     // 5. Khuyến mãi / Mã giảm giá & Giờ vàng
     Route::get('/vouchers', [Admin\VoucherController::class, 'index'])->name('vouchers.index');

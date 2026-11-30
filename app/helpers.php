@@ -62,7 +62,6 @@ if (! function_exists('payment_method_label')) {
     {
         $map = [
             'cod'   => 'Thanh toán khi nhận hàng',
-            'bank'  => 'Chuyển khoản ngân hàng',
             'vnpay' => 'Thanh toán online qua VNPay',
         ];
         return $map[$method] ?? ($method ?: '-');

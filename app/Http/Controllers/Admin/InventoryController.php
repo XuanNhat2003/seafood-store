@@ -77,6 +77,36 @@ class InventoryController extends Controller
         return response()->json($item);
     }
 
+    /** PUT /admin/inventory/update  body {productId, stockQuantity} */
+    public function update(Request $request)
+    {
+        $rawQty = $request->input('stockQuantity');
+        $rawId = $request->input('productId', 0);
+
+        $quantity = filter_var($rawQty, FILTER_VALIDATE_INT);
+        if ($quantity === false || $quantity < 0) {
+            return response()->json(['message' => 'Số lượng tồn kho phải là số nguyên lớn hơn hoặc bằng 0.'], 400);
+        }
+
+        if ($quantity > 2147483647) {
+            return response()->json(['message' => 'Số lượng tồn kho vượt quá giới hạn cho phép.'], 400);
+        }
+
+        $product = Product::with('category')->find(is_numeric($rawId) ? (int) $rawId : 0);
+        if (!$product) {
+            return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
+        }
+
+        $product->stock_quantity = $quantity;
+        $product->updated_at = now();
+        $product->save();
+
+        $item = $this->toItem($product);
+        $item['message'] = 'Đã cập nhật tồn kho sản phẩm "' . $product->name . '" thành ' . $quantity . ' ' . $product->unit . '!';
+
+        return response()->json($item);
+    }
+
     /** InventoryItemDto */
     private function toItem(Product $p)
     {
