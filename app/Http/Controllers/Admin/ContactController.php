@@ -10,6 +10,7 @@ class ContactController extends Controller
 {
     /** GET /admin/contacts?status=unread|read */
     public function index(Request $request)
+    // Hiển thị danh sách liên hệ, lọc theo trạng thái chưa đọc, đã đọc
     {
         $status = $request->query('status', '');
         $query = Contact::query();
@@ -23,9 +24,10 @@ class ContactController extends Controller
 
     /** PUT /admin/contacts/{id}/read */
     public function markRead(Request $request, $id)
+    // đánh dấu liên hệ đã đọc 
     {
         $contact = Contact::find($id);
-        if (! $contact) {
+        if (!$contact) {
             return response()->json(['message' => 'Không tìm thấy liên hệ.'], 404);
         }
         $contact->is_read = true;

@@ -10,6 +10,7 @@ class ReviewController extends Controller
 {
     /** GET /admin/reviews?page=1&rating=&approved=true|false&search= (port of AdminReviewController.GetAll) */
     public function index(Request $request)
+    //Hiển thị danh sách sản phẩm theo đánh giá 
     {
         $pageSize = 10;
         $search = trim((string) $request->query('search', ''));
@@ -35,10 +36,10 @@ class ReviewController extends Controller
             $keyword = '%' . addcslashes(mb_strtolower($search, 'UTF-8'), '\\%_') . '%';
             $query->where(function ($q) use ($keyword) {
                 $q->whereRaw('LOWER(user_name) LIKE ?', [$keyword])
-                  ->orWhereHas('product', function ($p) use ($keyword) {
-                      $p->whereRaw('LOWER(name) LIKE ?', [$keyword])
-                        ->orWhereRaw('LOWER(product_code) LIKE ?', [$keyword]);
-                  });
+                    ->orWhereHas('product', function ($p) use ($keyword) {
+                        $p->whereRaw('LOWER(name) LIKE ?', [$keyword])
+                            ->orWhereRaw('LOWER(product_code) LIKE ?', [$keyword]);
+                    });
             });
         }
 
@@ -55,9 +56,10 @@ class ReviewController extends Controller
 
     /** PUT /admin/reviews/{id}/approval  body: { isApproved: bool } */
     public function setApproval(Request $request, $id)
+    // Cập nhật trạng thái duyệt đánh giá 
     {
         $review = Review::find($id);
-        if (! $review) {
+        if (!$review) {
             return response()->json(['message' => 'Không tìm thấy đánh giá.'], 404);
         }
 
@@ -65,17 +67,18 @@ class ReviewController extends Controller
         $review->save();
 
         return response()->json([
-            'message'    => $review->is_approved ? 'Đã duyệt đánh giá!' : 'Đã ẩn đánh giá!',
-            'id'         => $review->id,
+            'message' => $review->is_approved ? 'Đã duyệt đánh giá!' : 'Đã ẩn đánh giá!',
+            'id' => $review->id,
             'isApproved' => $review->is_approved,
         ]);
     }
 
     /** DELETE /admin/reviews/{id} */
     public function destroy($id)
+    // xóa đánh giá 
     {
         $review = Review::find($id);
-        if (! $review) {
+        if (!$review) {
             return response()->json(['message' => 'Không tìm thấy đánh giá.'], 404);
         }
 

@@ -28,35 +28,37 @@ class DashboardController extends Controller
                 return $o->created_at->year === $d->year && $o->created_at->month === $d->month;
             });
             $monthly[] = [
-                'month'      => 'T' . $d->month . '/' . $d->year,
-                'revenue'    => (float) $inMonth->sum('total_amount'),
+                'month' => 'T' . $d->month . '/' . $d->year,
+                'revenue' => (float) $inMonth->sum('total_amount'),
                 'orderCount' => $inMonth->count(),
             ];
         }
 
         return view('admin.dashboard', $stats + [
-            'recentOrders'   => $recentOrders,
+            'recentOrders' => $recentOrders,
             'monthlyRevenue' => $monthly,
         ]);
     }
 
     /** GET /admin/quick-stats — số đơn chờ & liên hệ chưa đọc cho header */
     public function quickStats()
+    // lấy số liệu nhanh 
     {
         return response()->json([
-            'pendingOrders'  => Order::where('status', 'pending')->count(),
+            'pendingOrders' => Order::where('status', 'pending')->count(),
             'unreadContacts' => Contact::where('is_read', false)->count(),
         ]);
     }
 
     private function stats()
+    // lấy ssoo liệu thông kê tổng quan 
     {
         return [
-            'totalOrders'    => Order::count(),
-            'totalProducts'  => Product::where('is_active', true)->count(),
-            'totalUsers'     => User::where('role', 'customer')->count(),
-            'totalRevenue'   => (float) Order::where('status', 'delivered')->sum('total_amount'),
-            'pendingOrders'  => Order::where('status', 'pending')->count(),
+            'totalOrders' => Order::count(),
+            'totalProducts' => Product::where('is_active', true)->count(),
+            'totalUsers' => User::where('role', 'customer')->count(),
+            'totalRevenue' => (float) Order::where('status', 'delivered')->sum('total_amount'),
+            'pendingOrders' => Order::where('status', 'pending')->count(),
             'unreadContacts' => Contact::where('is_read', false)->count(),
         ];
     }

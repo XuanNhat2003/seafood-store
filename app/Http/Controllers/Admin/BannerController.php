@@ -10,6 +10,7 @@ class BannerController extends Controller
 {
     /** GET /admin/banners */
     public function index()
+    // Hiển thị danh mục banner quảng cáo theo thứ tự tăng dần 
     {
         $banners = Banner::orderBy('sort_order')->get();
 
@@ -33,7 +34,7 @@ class BannerController extends Controller
     public function update(Request $request, $id)
     {
         $banner = Banner::find($id);
-        if (! $banner) {
+        if (!$banner) {
             return response()->json(['message' => 'Không tìm thấy banner.'], 404);
         }
 
@@ -52,7 +53,7 @@ class BannerController extends Controller
     public function destroy($id)
     {
         $banner = Banner::find($id);
-        if (! $banner) {
+        if (!$banner) {
             return response()->json(['message' => 'Không tìm thấy banner.'], 404);
         }
 
@@ -89,12 +90,12 @@ class BannerController extends Controller
     private function payload(Request $request)
     {
         return [
-            'title'       => trim((string) $request->input('title', '')),
-            'image_url'   => trim((string) $request->input('imageUrl', '')),
-            'link'        => $request->input('link') !== null ? (string) $request->input('link') : null,
+            'title' => trim((string) $request->input('title', '')),
+            'image_url' => trim((string) $request->input('imageUrl', '')),
+            'link' => $request->input('link') !== null ? (string) $request->input('link') : null,
             'description' => $request->input('description') !== null ? (string) $request->input('description') : null,
-            'sort_order'  => (int) $request->input('sortOrder', 0),
-            'is_active'   => filter_var($request->input('isActive', true), FILTER_VALIDATE_BOOLEAN),
+            'sort_order' => (int) $request->input('sortOrder', 0),
+            'is_active' => filter_var($request->input('isActive', true), FILTER_VALIDATE_BOOLEAN),
         ];
     }
 }

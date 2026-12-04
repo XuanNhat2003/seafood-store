@@ -13,6 +13,7 @@ class VoucherController extends Controller
 {
     /** GET /admin/vouchers (port AdminVoucherController.GetAll + thống kê client-side của Vouchers.jsx) */
     public function index(Request $request)
+    // Hiển thị danh sách voucher, thống kê số lượng voucher theo trạng thái (còn hiệu lực, hết hạn) 
     {
         $vouchers = Voucher::orderByDesc('created_at')->orderByDesc('id')->get();
         $now = now();
@@ -48,6 +49,7 @@ class VoucherController extends Controller
 
     /** POST /admin/vouchers/golden-hour */
     public function saveGoldenHour(Request $request)
+    // cập nhật cấu hình khuyến mãi giờ vàng và danh sách sản phẩm áp dụng
     {
         $mode = $request->input('mode', 'auto') === 'manual' ? 'manual' : 'auto';
         $productIds = $request->input('productIds', []);
@@ -56,12 +58,12 @@ class VoucherController extends Controller
         }
 
         $result = GoldenHourService::saveSettings([
-            'enabled'          => filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN),
-            'mode'             => $mode,
-            'daily_limit'      => $request->input('dailyLimit', 5),
+            'enabled' => filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN),
+            'mode' => $mode,
+            'daily_limit' => $request->input('dailyLimit', 5),
             'discount_percent' => $request->input('discountPercent', 15),
-            'slots'            => $request->input('slots', []),
-            'product_ids'      => $productIds,
+            'slots' => $request->input('slots', []),
+            'product_ids' => $productIds,
         ]);
 
         if ($result !== true) {
@@ -73,6 +75,7 @@ class VoucherController extends Controller
 
     /** POST /admin/vouchers */
     public function store(Request $request)
+    // thêm voucher mới 
     {
         $code = trim((string) $request->input('code', ''));
         if ($code === '') {
@@ -100,9 +103,10 @@ class VoucherController extends Controller
 
     /** PUT /admin/vouchers/{id} */
     public function update(Request $request, $id)
+    // cập nhật thông tin voucher
     {
         $voucher = Voucher::find($id);
-        if (! $voucher) {
+        if (!$voucher) {
             return response()->json(['message' => 'Không tìm thấy voucher.'], 404);
         }
 
@@ -132,9 +136,10 @@ class VoucherController extends Controller
 
     /** DELETE /admin/vouchers/{id} */
     public function destroy($id)
+    // xóa voucher
     {
         $voucher = Voucher::find($id);
-        if (! $voucher) {
+        if (!$voucher) {
             return response()->json(['message' => 'Không tìm thấy voucher.'], 404);
         }
         $code = $voucher->code;
@@ -147,6 +152,7 @@ class VoucherController extends Controller
      * Đọc các trường còn lại của CreateVoucherDto. Trả về mảng dữ liệu hoặc chuỗi lỗi.
      */
     private function payload(Request $request)
+    // đọc dữ liệu từ request 
     {
         $type = $request->input('discountType', 'fixed');
         if ($type !== 'percentage') {
@@ -155,7 +161,7 @@ class VoucherController extends Controller
 
         // Ràng buộc giống validate phía client của Vouchers.jsx (chặn cả khi gọi API trực tiếp)
         $amount = (float) $request->input('discountAmount', 0);
-        if (! is_numeric($request->input('discountAmount')) || $amount <= 0) {
+        if (!is_numeric($request->input('discountAmount')) || $amount <= 0) {
             return $type === 'percentage' ? 'Phần trăm giảm phải lớn hơn 0!' : 'Số tiền giảm phải lớn hơn 0!';
         }
         if ($type === 'percentage' && $amount > 100) {
@@ -171,16 +177,16 @@ class VoucherController extends Controller
         }
 
         $expiry = $this->parseExpiry($request->input('expiryDate'));
-        if (! $expiry) {
+        if (!$expiry) {
             return 'Vui lòng chọn ngày hết hạn!';
         }
 
         return [
-            'discount_amount'  => $amount,
-            'discount_type'    => $type,
+            'discount_amount' => $amount,
+            'discount_type' => $type,
             'min_order_amount' => $minOrder,
-            'expiry_date'      => $expiry,
-            'is_active'        => filter_var($request->input('isActive', true), FILTER_VALIDATE_BOOLEAN),
+            'expiry_date' => $expiry,
+            'is_active' => filter_var($request->input('isActive', true), FILTER_VALIDATE_BOOLEAN),
         ];
     }
 
@@ -190,6 +196,7 @@ class VoucherController extends Controller
      * Sau đó quy đổi sang giờ địa phương (Asia/Ho_Chi_Minh) để lưu vào cột DATETIME.
      */
     private function parseExpiry($value)
+    // chuyển đổi chuỗi ngày hết hạn theo múi giờ ứng dụng 
     {
         $value = trim((string) $value);
         if ($value === '') {
@@ -209,16 +216,17 @@ class VoucherController extends Controller
     }
 
     private function toDto(Voucher $v)
+    // chuyển đổi đối tượng voucher sang mảng dữ liệu để trả về 
     {
         return [
-            'id'             => $v->id,
-            'code'           => $v->code,
+            'id' => $v->id,
+            'code' => $v->code,
             'discountAmount' => (float) $v->discount_amount,
-            'discountType'   => $v->discount_type,
+            'discountType' => $v->discount_type,
             'minOrderAmount' => (float) $v->min_order_amount,
-            'expiryDate'     => $v->expiry_date ? $v->expiry_date->toIso8601String() : null,
-            'isActive'       => (bool) $v->is_active,
-            'createdAt'      => $v->created_at ? $v->created_at->toIso8601String() : null,
+            'expiryDate' => $v->expiry_date ? $v->expiry_date->toIso8601String() : null,
+            'isActive' => (bool) $v->is_active,
+            'createdAt' => $v->created_at ? $v->created_at->toIso8601String() : null,
         ];
     }
 }

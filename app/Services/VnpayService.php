@@ -28,23 +28,23 @@ class VnpayService
         $returnUrl = config('vnpay.return_url') ?: route('vnpay.return');
 
         $params = [
-            'vnp_Version'    => config('vnpay.version'),
-            'vnp_Command'    => 'pay',
-            'vnp_TmnCode'    => config('vnpay.tmn_code'),
-            'vnp_Amount'     => (int) round($order->total_amount) * 100,
-            'vnp_CurrCode'   => 'VND',
-            'vnp_TxnRef'     => $txnRef,
-            'vnp_OrderInfo'  => 'Thanh toan don hang ' . $order->order_code,
-            'vnp_OrderType'  => 'other',
-            'vnp_Locale'     => config('vnpay.locale', 'vn'),
-            'vnp_ReturnUrl'  => $returnUrl,
-            'vnp_IpAddr'     => $ipAddr === '::1' ? '127.0.0.1' : $ipAddr,
+            'vnp_Version' => config('vnpay.version'),
+            'vnp_Command' => 'pay',
+            'vnp_TmnCode' => config('vnpay.tmn_code'),
+            'vnp_Amount' => (int) round($order->total_amount) * 100,
+            'vnp_CurrCode' => 'VND',
+            'vnp_TxnRef' => $txnRef,
+            'vnp_OrderInfo' => 'Thanh toan don hang ' . $order->order_code,
+            'vnp_OrderType' => 'other',
+            'vnp_Locale' => config('vnpay.locale', 'vn'),
+            'vnp_ReturnUrl' => $returnUrl,
+            'vnp_IpAddr' => $ipAddr === '::1' ? '127.0.0.1' : $ipAddr,
             'vnp_CreateDate' => now()->format('YmdHis'),
             'vnp_ExpireDate' => now()->addMinutes(config('vnpay.expire_minutes', 15))->format('YmdHis'),
         ];
 
         $bank = $bankCode ?: config('vnpay.default_bank_code');
-        if (! empty($bank)) {
+        if (!empty($bank)) {
             $params['vnp_BankCode'] = $bank;
         }
 
@@ -63,7 +63,7 @@ class VnpayService
         $secureHash = $input['vnp_SecureHash'] ?? '';
         $data = [];
         foreach ($input as $key => $value) {
-            if (strpos($key, 'vnp_') === 0 && ! in_array($key, ['vnp_SecureHash', 'vnp_SecureHashType'], true)) {
+            if (strpos($key, 'vnp_') === 0 && !in_array($key, ['vnp_SecureHash', 'vnp_SecureHashType'], true)) {
                 $data[$key] = $value;
             }
         }
@@ -84,30 +84,36 @@ class VnpayService
      * Trả về [Order|null, string code]: ok | not_found | invalid_amount | already | failed
      */
     public function applyResult(array $input)
+    //Tìm đơn hàng theo mã giao dịch vnp_TxnRef,
+    //  đồng thời khóa tạm đơn hàng đó lại để nếu 2 tin nhắn đến cùng lúc thì tin thứ 2 phải đứng chờ.
     {
         return DB::transaction(function () use ($input) {
             $order = Order::where('vnpay_txn_ref', $input['vnp_TxnRef'] ?? '')
                 ->lockForUpdate()
                 ->first();
-
-            if (! $order) {
+            //Không tìm thấy đơn hàng nào khớp mã
+            if (!$order) {
                 return [null, 'not_found'];
             }
+            //Kiểm tra số tiền VNPay báo về có khớp tổng tiền đơn hàng không
             if ((int) ($input['vnp_Amount'] ?? 0) !== (int) round($order->total_amount) * 100) {
                 return [$order, 'invalid_amount'];
             }
+            //ĐÂY LÀ CHỖ CHỐNG CALLBACK LẶP:
+            // đơn thanh toán rồi dừng tại đây, trả về already
             if ($order->payment_status === 'paid') {
                 return [$order, 'already'];
             }
-            if (! $this->isSuccess($input)) {
+            //nếu chưa thanh toán mà báo thành công thì cập nhật lại đơn hàng trả về ok, nếu báo lỗi trả về failed
+            if (!$this->isSuccess($input)) {
                 return [$order, 'failed'];
             }
-
-            $order->payment_status = 'paid';
+            //CHỖ CHỐNG CALLBACK LẶP:
+            $order->payment_status = 'paid'; // dừng ngay tại đây, trả về chữ 'already', không chạy xuống phần lưu lại bên dưới nữa.
             $order->paid_at = now();
             $order->vnpay_transaction_no = $input['vnp_TransactionNo'] ?? null;
             $order->vnpay_bank_code = $input['vnp_BankCode'] ?? null;
-            $order->save();
+            $order->save(); //lưu vào data 
 
             return [$order, 'ok'];
         });

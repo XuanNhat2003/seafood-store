@@ -42,7 +42,7 @@ class ProductController extends Controller
             $kw = addcslashes(mb_strtolower($search), '\\%_');
             $query->where(function ($q) use ($kw) {
                 $q->whereRaw('LOWER(name) LIKE ?', ['%' . $kw . '%'])
-                  ->orWhereRaw('LOWER(product_code) LIKE ?', ['%' . $kw . '%']);
+                    ->orWhereRaw('LOWER(product_code) LIKE ?', ['%' . $kw . '%']);
             });
         }
 
@@ -58,7 +58,7 @@ class ProductController extends Controller
         }
 
         $paginator = new LengthAwarePaginator($items, $total, self::PAGE_SIZE, $page, [
-            'path'  => $request->url(),
+            'path' => $request->url(),
             'query' => $request->except('page'),
         ]);
 
@@ -74,12 +74,12 @@ class ProductController extends Controller
         }
 
         return view('shop.products', [
-            'items'      => $paginator,
+            'items' => $paginator,
             'totalCount' => $total,
-            'roots'      => $categories->whereNull('parent_id')->values(),
-            'slug'       => $slug,
-            'sort'       => $sort,
-            'pageTitle'  => $pageTitle,
+            'roots' => $categories->whereNull('parent_id')->values(),
+            'slug' => $slug,
+            'sort' => $sort,
+            'pageTitle' => $pageTitle,
             'crumbLabel' => $crumbLabel,
         ]);
     }
@@ -90,7 +90,7 @@ class ProductController extends Controller
         $product = Product::with(['category', 'orderedImages'])
             ->where('slug', $slug)->where('is_active', true)->first();
 
-        if (! $product) {
+        if (!$product) {
             return response()->view('shop.product-not-found', [], 404);
         }
 

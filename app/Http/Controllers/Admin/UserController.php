@@ -17,6 +17,7 @@ class UserController extends Controller
      * GET /admin/users — Danh sách người dùng, nhân viên & phân quyền vai trò
      */
     public function index(Request $request)
+    // Hiển thị danh sách người dùng, lọc theo vai trò tìm kiếm 
     {
         $search = is_string($request->query('search')) ? $request->query('search') : '';
         $role = is_string($request->query('role')) ? trim($request->query('role')) : '';
@@ -58,10 +59,10 @@ class UserController extends Controller
 
         // Thống kê nhanh theo vai trò
         $counts = [
-            'all'      => User::count(),
+            'all' => User::count(),
             'customer' => User::where('role', 'customer')->count(),
-            'staff'    => User::where('role', 'staff')->count(),
-            'admin'    => User::where('role', 'admin')->count(),
+            'staff' => User::where('role', 'staff')->count(),
+            'admin' => User::where('role', 'admin')->count(),
         ];
 
         return view('admin.users', compact('users', 'search', 'role', 'pageSize', 'counts'));
@@ -71,27 +72,28 @@ class UserController extends Controller
      * POST /admin/users/staff — Tạo tài khoản nhân viên mới (Quản lý nhân viên)
      */
     public function storeStaff(Request $request)
+    // Tạo tài khoản nhân viên mới 
     {
         $request->validate([
             'full_name' => 'required|string|max:255',
-            'email'     => 'required|email|max:255|unique:users,email',
-            'phone'     => 'nullable|string|max:20',
-            'password'  => 'required|string|min:6',
+            'email' => 'required|email|max:255|unique:users,email',
+            'phone' => 'nullable|string|max:20',
+            'password' => 'required|string|min:6',
         ], [
             'full_name.required' => 'Vui lòng nhập họ và tên nhân viên.',
-            'email.required'     => 'Vui lòng nhập email.',
-            'email.email'        => 'Email không hợp lệ.',
-            'email.unique'       => 'Email này đã được sử dụng.',
-            'password.required'  => 'Vui lòng nhập mật khẩu.',
-            'password.min'       => 'Mật khẩu phải từ 6 ký tự trở lên.',
+            'email.required' => 'Vui lòng nhập email.',
+            'email.email' => 'Email không hợp lệ.',
+            'email.unique' => 'Email này đã được sử dụng.',
+            'password.required' => 'Vui lòng nhập mật khẩu.',
+            'password.min' => 'Mật khẩu phải từ 6 ký tự trở lên.',
         ]);
 
         $user = User::create([
             'full_name' => trim($request->full_name),
-            'email'     => strtolower(trim($request->email)),
-            'phone'     => $request->phone ? trim($request->phone) : null,
-            'password'  => Hash::make($request->password),
-            'role'      => 'staff',
+            'email' => strtolower(trim($request->email)),
+            'phone' => $request->phone ? trim($request->phone) : null,
+            'password' => Hash::make($request->password),
+            'role' => 'staff',
             'is_active' => true,
         ]);
 
@@ -103,13 +105,14 @@ class UserController extends Controller
      * PUT /admin/users/{id}/role — Phân quyền vai trò người dùng (Quản lý vai trò)
      */
     public function updateRole(Request $request, $id)
+    // cập nhật vai trò người dùng 
     {
         $request->validate([
             'role' => 'required|in:customer,staff,admin',
         ]);
 
         $user = User::find($id);
-        if (! $user) {
+        if (!$user) {
             return response()->json(['message' => 'Không tìm thấy người dùng.'], 404);
         }
 
@@ -123,14 +126,14 @@ class UserController extends Controller
 
         $roleNames = [
             'customer' => 'Khách hàng',
-            'staff'    => 'Nhân viên cửa hàng',
-            'admin'    => 'Quản trị viên (Admin)',
+            'staff' => 'Nhân viên cửa hàng',
+            'admin' => 'Quản trị viên (Admin)',
         ];
 
         return response()->json([
-            'message'  => "Đã cập nhật vai trò của '{$user->full_name}' thành {$roleNames[$user->role]}!",
-            'id'       => $user->id,
-            'role'     => $user->role,
+            'message' => "Đã cập nhật vai trò của '{$user->full_name}' thành {$roleNames[$user->role]}!",
+            'id' => $user->id,
+            'role' => $user->role,
             'roleName' => $roleNames[$user->role],
         ]);
     }
@@ -139,9 +142,10 @@ class UserController extends Controller
      * PUT /admin/users/{id}/status — Khóa / Mở khóa tài khoản
      */
     public function toggleStatus($id)
+    // khóa hoặc mở khóa tài khoản 
     {
         $user = User::find($id);
-        if (! $user) {
+        if (!$user) {
             return response()->json(['message' => 'Không tìm thấy người dùng.'], 404);
         }
 
@@ -155,18 +159,18 @@ class UserController extends Controller
             return response()->json(['message' => 'Không thể khóa tài khoản Quản trị viên duy nhất còn lại.'], 400);
         }
 
-        $user->is_active = ! $user->is_active;
+        $user->is_active = !$user->is_active;
         $user->save();
 
         return response()->json([
-            'message'   => $user->is_active ? 'Đã mở khóa tài khoản thành công!' : 'Đã khóa tài khoản thành công!',
-            'id'        => $user->id,
-            'email'     => $user->email,
-            'fullName'  => $user->full_name,
-            'phone'     => $user->phone,
-            'address'   => $user->address,
-            'role'      => $user->role,
-            'isActive'  => (bool) $user->is_active,
+            'message' => $user->is_active ? 'Đã mở khóa tài khoản thành công!' : 'Đã khóa tài khoản thành công!',
+            'id' => $user->id,
+            'email' => $user->email,
+            'fullName' => $user->full_name,
+            'phone' => $user->phone,
+            'address' => $user->address,
+            'role' => $user->role,
+            'isActive' => (bool) $user->is_active,
             'createdAt' => format_date($user->created_at),
         ]);
     }

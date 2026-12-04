@@ -16,10 +16,10 @@ class VnpayController extends Controller
     {
         $order = Order::where('id', $id)->where('user_id', $request->user()->id)->firstOrFail();
 
-        if (! $order->can_pay_vnpay) {
+        if (!$order->can_pay_vnpay) {
             return back()->with('error', 'Đơn hàng này không thể thanh toán qua VNPay.');
         }
-        if (! $vnpay->isConfigured()) {
+        if (!$vnpay->isConfigured()) {
             return back()->with('error', 'Cổng thanh toán VNPay chưa được cấu hình.');
         }
 
@@ -31,13 +31,13 @@ class VnpayController extends Controller
     {
         $input = $request->query();
 
-        if (! $vnpay->verify($input)) {
+        if (!$vnpay->verify($input)) {
             return redirect()->route('account.orders')->with('error', 'Chữ ký VNPay không hợp lệ. Giao dịch không được ghi nhận.');
         }
 
         [$order, $code] = $vnpay->applyResult($input);
 
-        if (! $order) {
+        if (!$order) {
             return redirect()->route('account.orders')->with('error', 'Không tìm thấy đơn hàng tương ứng với giao dịch.');
         }
 
@@ -62,21 +62,25 @@ class VnpayController extends Controller
     {
         $input = $request->query();
         try {
-            if (! $vnpay->verify($input)) {
+            //ktra chữ ký xem đúng chưa
+            if (!$vnpay->verify($input)) {
                 return response()->json(['RspCode' => '97', 'Message' => 'Invalid signature']);
             }
+            //kiểm tra 
             [$order, $code] = $vnpay->applyResult($input);
 
             switch ($code) {
-                case 'not_found':
+                case 'not_found': //trả 01: không thấy đơn 
                     return response()->json(['RspCode' => '01', 'Message' => 'Order not found']);
-                case 'invalid_amount':
+                case 'invalid_amount': //Trả mã 04 (Sai số tiền).
                     return response()->json(['RspCode' => '04', 'Message' => 'Invalid amount']);
-                case 'already':
+                case 'already': //Trả mã 02 (Đơn đã xác nhận rồi).
                     return response()->json(['RspCode' => '02', 'Message' => 'Order already confirmed']);
                 case 'ok':
+                    //lệnh gửi email, nên khi rơi vào case 'already' thì không gửi lại email nữa.
+                    //'ok' (lần đầu thành công) → Gửi 1 email báo đã thanh toán cho khách, rồi chạy xuống default trả mã 00 
                     OrderMailer::sendPaid($order, optional($order->user)->email);
-                    // no break
+                // no break
                 default:
                     return response()->json(['RspCode' => '00', 'Message' => 'Confirm Success']);
             }

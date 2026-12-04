@@ -13,70 +13,75 @@ use Illuminate\Support\Facades\DB;
 class CheckoutController extends Controller
 {
     public function index(Request $request)
+    // Hiển thị trang thanh toán 
     {
         $cart = $request->user()->getOrCreateCart();
         return view('shop.checkout', [
-            'cart'           => $cart->toCartArray(),
-            'user'           => $request->user(),
+            'cart' => $cart->toCartArray(),
+            'user' => $request->user(),
             'vnpayAvailable' => app(VnpayService::class)->isConfigured(),
-            'vouchers'       => Voucher::available(),
+            'vouchers' => Voucher::available(),
         ]);
     }
 
     /** POST /thanh-toan/ma-giam-gia {code, orderAmount} — kiểm tra mã giảm giá */
     public function validateVoucher(Request $request)
+    // Kiểm tra mã giảm giá 
     {
         $code = is_string($request->input('code')) ? strtoupper(trim($request->input('code'))) : '';
         $orderAmount = (float) $request->input('orderAmount', 0);
         $voucher = Voucher::findByCode($code);
         $result = Voucher::evaluate($voucher, $orderAmount);
 
-        if (! $result['valid']) {
+        if (!$result['valid']) {
             return response()->json(['success' => false, 'message' => $result['message']]);
         }
 
         return response()->json([
             'success' => true,
             'message' => $result['message'],
-            'data'    => [
-                'valid'          => true,
-                'code'           => $voucher->code,
-                'discountType'   => $voucher->discount_type,
+            'data' => [
+                'valid' => true,
+                'code' => $voucher->code,
+                'discountType' => $voucher->discount_type,
                 'discountAmount' => $voucher->discount_amount,
-                'discountValue'  => $result['discount'],
-                'finalAmount'    => $orderAmount - $result['discount'],
+                'discountValue' => $result['discount'],
+                'finalAmount' => $orderAmount - $result['discount'],
             ],
         ]);
     }
 
     /** POST /thanh-toan — tạo đơn hàng từ giỏ (port OrderController.CreateOrder) */
     public function store(Request $request, VnpayService $vnpay)
+    // Xử lsy thanh toán và tạo đơn hàng 
     {
         $request->validate([
-            'full_name'        => 'required|string|max:255',
-            'phone'            => 'required|string|max:30',
+            'full_name' => 'required|string|max:255',
+            'phone' => 'required|string|max:30',
             'shipping_address' => 'required|string',
-            'note'             => 'nullable|string',
-            'payment_method'   => 'required|in:cod,vnpay',
-            'voucher_code'     => 'nullable|string|max:50',
+            'note' => 'nullable|string',
+            'payment_method' => 'required|in:cod,vnpay',
+            'voucher_code' => 'nullable|string|max:50',
         ], [
-            'full_name.required'        => 'Vui lòng điền đầy đủ thông tin giao hàng.',
-            'phone.required'            => 'Vui lòng điền đầy đủ thông tin giao hàng.',
+            'full_name.required' => 'Vui lòng điền đầy đủ thông tin giao hàng.',
+            'phone.required' => 'Vui lòng điền đầy đủ thông tin giao hàng.',
             'shipping_address.required' => 'Vui lòng điền đầy đủ thông tin giao hàng.',
         ]);
 
         $user = $request->user();
 
-        if ($request->payment_method === 'vnpay' && ! $vnpay->isConfigured()) {
+        if ($request->payment_method === 'vnpay' && !$vnpay->isConfigured()) {
             return back()->withInput()->with('error', 'Cổng thanh toán VNPay chưa được cấu hình.');
         }
 
         try {
             $order = DB::transaction(function () use ($request, $user) {
                 $cart = $user->getOrCreateCart();
-                $items = $cart->items()->with(['product' => function ($q) {
-                    $q->lockForUpdate();
-                }])->get();
+                $items = $cart->items()->with([
+                    'product' => function ($q) {
+                        $q->lockForUpdate();
+                    }
+                ])->get();
 
                 if ($items->isEmpty()) {
                     throw new CheckoutException('Giỏ hàng của bạn đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.', 'empty');
@@ -98,7 +103,7 @@ class CheckoutController extends Controller
                 if (trim((string) $request->voucher_code) !== '') {
                     $voucher = Voucher::findByCode($request->voucher_code);
                     $eval = Voucher::evaluate($voucher, $subTotal);
-                    if (! $eval['valid']) {
+                    if (!$eval['valid']) {
                         throw new CheckoutException($eval['message']);
                     }
                     $discount = $eval['discount'];
@@ -106,19 +111,19 @@ class CheckoutController extends Controller
                 }
 
                 $order = Order::create([
-                    'user_id'          => $user->id,
-                    'order_code'       => 'TMP' . uniqid('', true), // mã tạm, đổi thành DHyyMMddNNN theo id bên dưới
-                    'full_name'        => trim($request->full_name),
-                    'phone'            => trim($request->phone),
+                    'user_id' => $user->id,
+                    'order_code' => 'TMP' . uniqid('', true), // mã tạm, đổi thành DHyyMMddNNN theo id bên dưới
+                    'full_name' => trim($request->full_name),
+                    'phone' => trim($request->phone),
                     'shipping_address' => trim($request->shipping_address),
-                    'note'             => $request->note ? trim($request->note) : null,
-                    'payment_method'   => $request->payment_method,
-                    'payment_status'   => 'unpaid',
-                    'status'           => 'pending',
-                    'sub_total'        => $subTotal,
-                    'discount_amount'  => $discount,
-                    'voucher_code'     => $appliedCode,
-                    'total_amount'     => $subTotal - $discount,
+                    'note' => $request->note ? trim($request->note) : null,
+                    'payment_method' => $request->payment_method,
+                    'payment_status' => 'unpaid',
+                    'status' => 'pending',
+                    'sub_total' => $subTotal,
+                    'discount_amount' => $discount,
+                    'voucher_code' => $appliedCode,
+                    'total_amount' => $subTotal - $discount,
                 ]);
                 // Sinh mã đơn từ id thật => không trùng khi nhiều khách đặt cùng lúc
                 $order->order_code = Order::codeForId($order->id);
@@ -126,12 +131,12 @@ class CheckoutController extends Controller
 
                 foreach ($items as $item) {
                     $order->items()->create([
-                        'product_id'    => $item->product_id,
-                        'product_name'  => $item->product->name,
+                        'product_id' => $item->product_id,
+                        'product_name' => $item->product->name,
                         'product_image' => $item->product->image_url,
-                        'quantity'      => $item->quantity,
-                        'price'         => $item->product->effective_price,
-                        'unit'          => $item->product->unit,
+                        'quantity' => $item->quantity,
+                        'price' => $item->product->effective_price,
+                        'unit' => $item->product->unit,
                     ]);
                     $item->product->decrement('stock_quantity', $item->quantity);
                 }

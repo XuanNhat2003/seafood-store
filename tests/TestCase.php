@@ -20,31 +20,32 @@ abstract class TestCase extends BaseTestCase
     protected function createUser(array $overrides = []): User
     {
         return User::create(array_merge([
-            'email'     => 'user_' . uniqid() . '@example.com',
-            'password'  => bcrypt('secret123'),
+            'email' => 'user_' . uniqid() . '@example.com',
+            'password' => bcrypt('secret123'),
             'full_name' => 'Người Dùng Test',
-            'role'      => 'customer',
+            'role' => 'customer',
             'is_active' => true,
         ], $overrides));
     }
 
     protected function createProduct(array $overrides = []): Product
+    // tạo sản phẩm mẫu để kiểm tra thanh toán, giảm tồn kho và giỏ hàng
     {
         $category = Category::create([
-            'name'      => 'Hải sản tươi',
-            'slug'      => 'hai-san-tuoi-' . uniqid(),
+            'name' => 'Hải sản tươi',
+            'slug' => 'hai-san-tuoi-' . uniqid(),
             'is_active' => true,
         ]);
 
         return Product::create(array_merge([
-            'category_id'    => $category->id,
-            'product_code'   => 'SP' . mt_rand(10000, 99999),
-            'name'           => 'Tôm hùm bông',
-            'slug'           => 'tom-hum-bong-' . uniqid(),
-            'price'          => 500000,
+            'category_id' => $category->id,
+            'product_code' => 'SP' . mt_rand(10000, 99999),
+            'name' => 'Tôm hùm bông',
+            'slug' => 'tom-hum-bong-' . uniqid(),
+            'price' => 500000,
             'stock_quantity' => 10,
-            'unit'           => 'kg',
-            'is_active'      => true,
+            'unit' => 'kg',
+            'is_active' => true,
         ], $overrides));
     }
 }

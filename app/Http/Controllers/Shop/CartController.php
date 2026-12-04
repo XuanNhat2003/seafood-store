@@ -21,7 +21,7 @@ class CartController extends Controller
         $quantity = max(1, (int) $request->input('quantity', 1));
 
         $product = Product::find($productId);
-        if (! $product || ! $product->is_active) {
+        if (!$product || !$product->is_active) {
             return response()->json(['message' => 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'], 400);
         }
 
@@ -40,8 +40,8 @@ class CartController extends Controller
         } else {
             $cart->items()->create([
                 'product_id' => $productId,
-                'quantity'   => $quantity,
-                'price'      => $product->effective_price,
+                'quantity' => $quantity,
+                'price' => $product->effective_price,
             ]);
         }
         $cart->touch();
@@ -54,7 +54,7 @@ class CartController extends Controller
     {
         $cart = $request->user()->getOrCreateCart();
         $item = $cart->items()->with('product')->where('id', $itemId)->first();
-        if (! $item) {
+        if (!$item) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm trong giỏ hàng.'], 404);
         }
 
@@ -77,13 +77,14 @@ class CartController extends Controller
      * Kiểm tra sản phẩm còn kinh doanh và đủ tồn kho cho số lượng yêu cầu.
      */
     private function validateStock(?Product $product, int $desiredQty)
+    // Kiểm tra sản phẩm còn kinh doanh và đủ tồn kho cho số lượng yêu cầu 
     {
-        if (! $product || ! $product->is_active) {
+        if (!$product || !$product->is_active) {
             return response()->json(['message' => 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'], 400);
         }
         if ($product->stock_quantity < $desiredQty) {
             return response()->json([
-                'message'     => 'Không đủ hàng trong kho. Còn lại: ' . $product->stock_quantity . '.',
+                'message' => 'Không đủ hàng trong kho. Còn lại: ' . $product->stock_quantity . '.',
                 'maxQuantity' => (int) $product->stock_quantity,
             ], 400);
         }
@@ -92,10 +93,11 @@ class CartController extends Controller
     }
 
     public function remove(Request $request, $itemId)
+    // xóa sản phẩm khỏi giỏ hàng
     {
         $cart = $request->user()->getOrCreateCart();
         $item = $cart->items()->where('id', $itemId)->first();
-        if (! $item) {
+        if (!$item) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm trong giỏ hàng.'], 404);
         }
         $item->delete();
@@ -105,6 +107,7 @@ class CartController extends Controller
     }
 
     public function clear(Request $request)
+    // xóa tất cả sản phẩm khỏi giỏ hàng
     {
         $cart = $request->user()->getOrCreateCart();
         $cart->items()->delete();

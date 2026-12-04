@@ -21,14 +21,14 @@ class GoldenHourService
     public static function defaultSettings()
     {
         return [
-            'enabled'          => true,
-            'mode'             => 'auto',
-            'daily_limit'      => 5,
+            'enabled' => true,
+            'mode' => 'auto',
+            'daily_limit' => 5,
             'discount_percent' => 15,
-            'slots'            => [
+            'slots' => [
                 ['label' => 'Giờ vàng mỗi ngày', 'start' => '15:00', 'end' => '17:00'],
             ],
-            'product_ids'      => [],
+            'product_ids' => [],
         ];
     }
 
@@ -55,11 +55,11 @@ class GoldenHourService
         $dailyLimit = max(1, min(20, $dailyLimit));
         $discount = isset($raw['discount_percent']) ? (int) $raw['discount_percent'] : $defaults['discount_percent'];
         $discount = max(1, min(80, $discount));
-
+        // Khung giờ hợp lệ (giờ bắt đầu < giờ kết thúc) 
         $slots = [];
-        if (! empty($raw['slots']) && is_array($raw['slots'])) {
+        if (!empty($raw['slots']) && is_array($raw['slots'])) {
             foreach ($raw['slots'] as $idx => $s) {
-                if (! is_array($s)) {
+                if (!is_array($s)) {
                     continue;
                 }
                 $start = self::normalizeTime($s['start'] ?? '');
@@ -68,11 +68,12 @@ class GoldenHourService
                     $slots[] = [
                         'label' => trim((string) ($s['label'] ?? '')) ?: ('Khung ' . ($idx + 1)),
                         'start' => $start,
-                        'end'   => $end,
+                        'end' => $end,
                     ];
                 }
             }
         }
+        //Nếu không có chung khung giờ hợp lệ, dùng mặc định
         if (empty($slots)) {
             $slots = $defaults['slots'];
         }
@@ -81,35 +82,36 @@ class GoldenHourService
         });
 
         $productIds = [];
-        if (! empty($raw['product_ids']) && is_array($raw['product_ids'])) {
+        if (!empty($raw['product_ids']) && is_array($raw['product_ids'])) {
             $productIds = array_values(array_unique(array_filter(array_map('intval', $raw['product_ids']), function ($id) {
                 return $id > 0;
             })));
         }
 
         self::$cachedSettings = [
-            'enabled'          => $enabled,
-            'mode'             => $mode,
-            'daily_limit'      => $dailyLimit,
+            'enabled' => $enabled,
+            'mode' => $mode,
+            'daily_limit' => $dailyLimit,
             'discount_percent' => $discount,
-            'slots'            => $slots,
-            'product_ids'      => $productIds,
+            'slots' => $slots,
+            'product_ids' => $productIds,
         ];
 
         return self::$cachedSettings;
     }
 
     public static function saveSettings(array $data)
+    // Lưu cài đặt giờ vàng
     {
-        $enabled = ! empty($data['enabled']);
+        $enabled = !empty($data['enabled']);
         $mode = ($data['mode'] ?? 'auto') === 'manual' ? 'manual' : 'auto';
         $dailyLimit = max(1, min(20, (int) ($data['daily_limit'] ?? 5)));
         $discount = max(1, min(80, (int) ($data['discount_percent'] ?? 15)));
 
         $slots = [];
-        if (! empty($data['slots']) && is_array($data['slots'])) {
+        if (!empty($data['slots']) && is_array($data['slots'])) {
             foreach ($data['slots'] as $idx => $s) {
-                if (! is_array($s)) {
+                if (!is_array($s)) {
                     continue;
                 }
                 $start = self::normalizeTime($s['start'] ?? '');
@@ -118,7 +120,7 @@ class GoldenHourService
                     $slots[] = [
                         'label' => mb_substr(trim((string) ($s['label'] ?? '')) ?: ('Khung ' . ($idx + 1)), 0, 50),
                         'start' => $start,
-                        'end'   => $end,
+                        'end' => $end,
                     ];
                 }
             }
@@ -129,25 +131,25 @@ class GoldenHourService
         usort($slots, function ($a, $b) {
             return strcmp($a['start'], $b['start']);
         });
-
+        // Lọc danh sách ID sản phẩm hợp lệ (số nguyên dương, không trùng lặp) 
         $productIds = [];
-        if (! empty($data['product_ids']) && is_array($data['product_ids'])) {
+        if (!empty($data['product_ids']) && is_array($data['product_ids'])) {
             $productIds = array_values(array_unique(array_filter(array_map('intval', $data['product_ids']), function ($id) {
                 return $id > 0;
             })));
         }
 
         $payload = [
-            'enabled'          => $enabled,
-            'mode'             => $mode,
-            'daily_limit'      => $dailyLimit,
+            'enabled' => $enabled,
+            'mode' => $mode,
+            'daily_limit' => $dailyLimit,
             'discount_percent' => $discount,
-            'slots'            => $slots,
-            'product_ids'      => $productIds,
+            'slots' => $slots,
+            'product_ids' => $productIds,
         ];
 
         $dir = dirname(self::storagePath());
-        if (! is_dir($dir)) {
+        if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
         file_put_contents(self::storagePath(), json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
@@ -159,6 +161,7 @@ class GoldenHourService
     }
 
     public static function clearCache()
+    // Xóa cache cài đặt và danh sách sản phẩm giờ vàng 
     {
         self::$cachedSettings = null;
         self::$cachedDailyProductIds = [];
@@ -172,7 +175,7 @@ class GoldenHourService
     public static function effectiveProductIds(Carbon $now = null)
     {
         $settings = self::settings();
-        if ($settings['mode'] === 'manual' && ! empty($settings['product_ids'])) {
+        if ($settings['mode'] === 'manual' && !empty($settings['product_ids'])) {
             return $settings['product_ids'];
         }
 
@@ -227,7 +230,7 @@ class GoldenHourService
                     }
                 }
             }
-            if (! $addedInRound) {
+            if (!$addedInRound) {
                 break;
             }
             $round++;
@@ -264,12 +267,12 @@ class GoldenHourService
             }
 
             $enriched = [
-                'label'        => $slot['label'],
-                'start'        => $slot['start'],
-                'end'          => $slot['end'],
-                'state'        => $settings['enabled'] ? $state : 'paused',
+                'label' => $slot['label'],
+                'start' => $slot['start'],
+                'end' => $slot['end'],
+                'state' => $settings['enabled'] ? $state : 'paused',
                 'starts_at_ts' => $startAt->timestamp,
-                'ends_at_ts'   => $endAt->timestamp,
+                'ends_at_ts' => $endAt->timestamp,
             ];
             $slotsWithState[] = $enriched;
 
@@ -281,31 +284,31 @@ class GoldenHourService
             }
         }
 
-        if ($settings['enabled'] && $activeSlot === null && $nextSlot === null && ! empty($settings['slots'])) {
+        if ($settings['enabled'] && $activeSlot === null && $nextSlot === null && !empty($settings['slots'])) {
             $first = $settings['slots'][0];
             $tomorrowStart = Carbon::createFromFormat('Y-m-d H:i', $now->copy()->addDay()->format('Y-m-d') . ' ' . $first['start'], $tz);
             $tomorrowEnd = Carbon::createFromFormat('Y-m-d H:i', $now->copy()->addDay()->format('Y-m-d') . ' ' . $first['end'], $tz);
             $nextSlot = [
-                'label'        => $first['label'],
-                'start'        => $first['start'],
-                'end'          => $first['end'],
-                'state'        => 'upcoming',
+                'label' => $first['label'],
+                'start' => $first['start'],
+                'end' => $first['end'],
+                'state' => 'upcoming',
                 'starts_at_ts' => $tomorrowStart->timestamp,
-                'ends_at_ts'   => $tomorrowEnd->timestamp,
-                'is_tomorrow'  => true,
+                'ends_at_ts' => $tomorrowEnd->timestamp,
+                'is_tomorrow' => true,
             ];
         }
 
         return [
-            'enabled'          => $settings['enabled'],
-            'is_active'        => $settings['enabled'] && $activeSlot !== null,
-            'mode'             => $settings['mode'],
-            'daily_limit'      => $settings['daily_limit'],
+            'enabled' => $settings['enabled'],
+            'is_active' => $settings['enabled'] && $activeSlot !== null,
+            'mode' => $settings['mode'],
+            'daily_limit' => $settings['daily_limit'],
             'discount_percent' => $settings['discount_percent'],
-            'active_slot'      => $activeSlot,
-            'next_slot'        => $nextSlot,
-            'slots'            => $slotsWithState,
-            'server_now_ts'    => $now->timestamp,
+            'active_slot' => $activeSlot,
+            'next_slot' => $nextSlot,
+            'slots' => $slotsWithState,
+            'server_now_ts' => $now->timestamp,
         ];
     }
 
@@ -355,7 +358,7 @@ class GoldenHourService
     private static function normalizeTime($value)
     {
         $value = trim((string) $value);
-        if (! preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $value, $m)) {
+        if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $value, $m)) {
             return null;
         }
         return sprintf('%02d:%02d', (int) $m[1], (int) $m[2]);

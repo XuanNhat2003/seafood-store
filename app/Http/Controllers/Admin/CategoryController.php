@@ -10,6 +10,7 @@ class CategoryController extends Controller
 {
     /** GET /admin/categories — danh sách phân cấp (danh mục gốc + các danh mục con bên dưới) */
     public function index()
+    // Hiển thị danh sách danh mục tăng dần 
     {
         $all = Category::with('parent')->withCount('products')->get();
 
@@ -20,7 +21,8 @@ class CategoryController extends Controller
             return strcmp($a->name, $b->name);
         };
 
-        $roots = $all->filter(function ($c) { return $c->parent_id === null; })->sort($sorter)->values();
+        $roots = $all->filter(function ($c) {
+            return $c->parent_id === null; })->sort($sorter)->values();
 
         $ordered = collect();
         $categoryTree = collect();
@@ -28,7 +30,8 @@ class CategoryController extends Controller
         foreach ($roots as $root) {
             $ordered->push($root);
             $usedIds[$root->id] = true;
-            $children = $all->filter(function ($c) use ($root) { return $c->parent_id === $root->id; })->sort($sorter)->values();
+            $children = $all->filter(function ($c) use ($root) {
+                return $c->parent_id === $root->id; })->sort($sorter)->values();
             foreach ($children as $ch) {
                 $ordered->push($ch);
                 $usedIds[$ch->id] = true;
@@ -38,10 +41,10 @@ class CategoryController extends Controller
             $categoryTree->push($root);
         }
 
-        // Thêm các danh mục con "mồ côi" (cha không còn) để không bị mất
+        // Thêm các danh mục con "mồ côi" (cha không con) để không bị mất
         $orphans = collect();
         foreach ($all as $c) {
-            if ($c->parent_id !== null && ! isset($usedIds[$c->id])) {
+            if ($c->parent_id !== null && !isset($usedIds[$c->id])) {
                 $ordered->push($c);
                 $orphans->push($c);
             }
@@ -50,7 +53,8 @@ class CategoryController extends Controller
         $categories = $ordered;
         $parentOptions = $roots;
         $rootCount = $categoryTree->count();
-        $childCount = $all->filter(function ($c) { return $c->parent_id !== null; })->count();
+        $childCount = $all->filter(function ($c) {
+            return $c->parent_id !== null; })->count();
 
         return view('admin.categories', compact(
             'categories',
@@ -82,13 +86,14 @@ class CategoryController extends Controller
 
     /** POST /admin/categories */
     public function store(Request $request)
+    // Thêm danh mục mới 
     {
         $data = $this->payload($request);
         if ($error = $this->validateData($data)) {
             return response()->json(['message' => $error], 400);
         }
 
-        if ($data['parent_id'] !== null && ! Category::where('id', $data['parent_id'])->exists()) {
+        if ($data['parent_id'] !== null && !Category::where('id', $data['parent_id'])->exists()) {
             return response()->json(['message' => 'Danh mục cha không tồn tại.'], 400);
         }
 
@@ -101,9 +106,10 @@ class CategoryController extends Controller
 
     /** PUT /admin/categories/{id} */
     public function update(Request $request, $id)
+    // cập nhật danh mục
     {
         $category = Category::find($id);
-        if (! $category) {
+        if (!$category) {
             return response()->json(['message' => 'Không tìm thấy danh mục.'], 404);
         }
 
@@ -117,7 +123,7 @@ class CategoryController extends Controller
             if ($data['parent_id'] === (int) $category->id) {
                 return response()->json(['message' => 'Danh mục không thể là cha của chính nó.'], 400);
             }
-            if (! Category::where('id', $data['parent_id'])->exists()) {
+            if (!Category::where('id', $data['parent_id'])->exists()) {
                 return response()->json(['message' => 'Danh mục cha không tồn tại.'], 400);
             }
             if ($this->isDescendant($data['parent_id'], (int) $category->id)) {
@@ -138,9 +144,10 @@ class CategoryController extends Controller
 
     /** DELETE /admin/categories/{id} */
     public function destroy($id)
+    // xáo danh mục
     {
         $category = Category::find($id);
-        if (! $category) {
+        if (!$category) {
             return response()->json(['message' => 'Không tìm thấy danh mục.'], 404);
         }
 
@@ -164,18 +171,19 @@ class CategoryController extends Controller
         $parentId = $request->input('parentId');
         $isActive = $request->input('isActive', true);
         // Mảng/đối tượng (payload sai) → '' / null thay vì lỗi 500 "Array to string conversion"
-        $str = function ($v) { return is_scalar($v) ? (string) $v : null; };
+        $str = function ($v) {
+            return is_scalar($v) ? (string) $v : null; };
         $description = $str($request->input('description'));
         $imageUrl = $str($request->input('imageUrl'));
 
         return [
-            'name'        => trim((string) $str($request->input('name', ''))),
+            'name' => trim((string) $str($request->input('name', ''))),
             'description' => $description,
-            'image_url'   => $imageUrl,
+            'image_url' => $imageUrl,
             // parentId không phải số (vd. "abc", [1]) → 0 → bị chặn bởi kiểm tra "Danh mục cha không tồn tại."
-            'parent_id'   => ($parentId === null || $parentId === '') ? null : (is_numeric($parentId) ? (int) $parentId : 0),
-            'sort_order'  => (int) $str($request->input('sortOrder', 0)),
-            'is_active'   => filter_var($isActive, FILTER_VALIDATE_BOOLEAN),
+            'parent_id' => ($parentId === null || $parentId === '') ? null : (is_numeric($parentId) ? (int) $parentId : 0),
+            'sort_order' => (int) $str($request->input('sortOrder', 0)),
+            'is_active' => filter_var($isActive, FILTER_VALIDATE_BOOLEAN),
         ];
     }
 

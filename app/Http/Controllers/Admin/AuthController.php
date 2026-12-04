@@ -19,20 +19,21 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
+    // Xử lý đăng nhập cho admin và nhân viên 
     {
-        if (! $request->email || ! $request->password) {
+        if (!$request->email || !$request->password) {
             return back()->withInput($request->only('email'))->with('warning', 'Vui lòng điền đầy đủ thông tin!');
         }
 
         $email = strtolower(trim($request->email));
         $user = User::where('email', $email)->first();
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (!$user || !Hash::check($request->password, $user->password)) {
             return back()->withInput($request->only('email'))->with('error', 'Email hoặc mật khẩu không đúng');
         }
-        if (! $user->is_active) {
+        if (!$user->is_active) {
             return back()->withInput($request->only('email'))->with('error', 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.');
         }
-        if (! in_array($user->role, ['admin', 'staff'], true)) {
+        if (!in_array($user->role, ['admin', 'staff'], true)) {
             return back()->withInput($request->only('email'))->with('error', 'Tài khoản của bạn không có quyền truy cập trang quản trị!');
         }
 

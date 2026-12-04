@@ -24,7 +24,7 @@ class ReviewController extends Controller
                 ->where('user_id', $user->id)
                 ->first();
 
-            if (! $order) {
+            if (!$order) {
                 if ($isAjax) {
                     return response()->json(['success' => false, 'message' => 'Không tìm thấy đơn hàng.'], 404);
                 }
@@ -63,18 +63,18 @@ class ReviewController extends Controller
                 $review = Review::where('product_id', $pid)->where('user_id', $user->id)->first();
                 if ($review) {
                     $review->update([
-                        'user_name'   => $user->full_name ?: 'Khách hàng',
-                        'rating'      => $rating,
-                        'comment'     => $comment,
+                        'user_name' => $user->full_name ?: 'Khách hàng',
+                        'rating' => $rating,
+                        'comment' => $comment,
                         'is_approved' => true,
                     ]);
                 } else {
                     Review::create([
-                        'product_id'  => $pid,
-                        'user_id'     => $user->id,
-                        'user_name'   => $user->full_name ?: 'Khách hàng',
-                        'rating'      => $rating,
-                        'comment'     => $comment,
+                        'product_id' => $pid,
+                        'user_id' => $user->id,
+                        'user_name' => $user->full_name ?: 'Khách hàng',
+                        'rating' => $rating,
+                        'comment' => $comment,
                         'is_approved' => true,
                     ]);
                 }
@@ -82,11 +82,11 @@ class ReviewController extends Controller
 
             if ($isAjax) {
                 return response()->json([
-                    'success'  => true,
-                    'message'  => 'Cảm ơn bạn đã đánh giá đơn hàng!',
+                    'success' => true,
+                    'message' => 'Cảm ơn bạn đã đánh giá đơn hàng!',
                     'order_id' => $order->id,
-                    'rating'   => $rating,
-                    'comment'  => $comment,
+                    'rating' => $rating,
+                    'comment' => $comment,
                 ]);
             }
 
@@ -95,14 +95,14 @@ class ReviewController extends Controller
 
         // 2. Trường hợp đánh giá theo từng sản phẩm đơn lẻ (tại trang chi tiết sản phẩm)
         $product = Product::where('id', $request->input('product_id'))->where('is_active', true)->first();
-        if (! $product) {
+        if (!$product) {
             if ($isAjax) {
                 return response()->json(['success' => false, 'message' => 'Sản phẩm không tồn tại.'], 404);
             }
             return back()->with('error', 'Sản phẩm không tồn tại.');
         }
 
-        if (! $user->hasPurchased($product->id)) {
+        if (!$user->hasPurchased($product->id)) {
             if ($isAjax) {
                 return response()->json(['success' => false, 'message' => 'Bạn chỉ có thể đánh giá sản phẩm đã mua và nhận hàng.'], 403);
             }
@@ -124,18 +124,18 @@ class ReviewController extends Controller
         $review = Review::where('product_id', $product->id)->where('user_id', $user->id)->first();
         if ($review) {
             $review->update([
-                'user_name'   => $user->full_name ?: 'Khách hàng',
-                'rating'      => $rating,
-                'comment'     => $comment,
+                'user_name' => $user->full_name ?: 'Khách hàng',
+                'rating' => $rating,
+                'comment' => $comment,
                 'is_approved' => true,
             ]);
         } else {
             $review = Review::create([
-                'product_id'  => $product->id,
-                'user_id'     => $user->id,
-                'user_name'   => $user->full_name ?: 'Khách hàng',
-                'rating'      => $rating,
-                'comment'     => $comment,
+                'product_id' => $product->id,
+                'user_id' => $user->id,
+                'user_name' => $user->full_name ?: 'Khách hàng',
+                'rating' => $rating,
+                'comment' => $comment,
                 'is_approved' => true,
             ]);
         }
@@ -144,11 +144,11 @@ class ReviewController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Cảm ơn bạn đã đánh giá sản phẩm!',
-                'review'  => [
-                    'id'         => $review->id,
+                'review' => [
+                    'id' => $review->id,
                     'product_id' => $product->id,
-                    'rating'     => $review->rating,
-                    'comment'    => $review->comment,
+                    'rating' => $review->rating,
+                    'comment' => $review->comment,
                 ],
             ]);
         }
