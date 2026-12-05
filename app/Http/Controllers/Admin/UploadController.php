@@ -14,8 +14,8 @@ class UploadController extends Controller
 
     /** POST /admin/upload (multipart/form-data, field "file") => {url, fileName} */
     public function store(Request $request)
-    // xử lý upload ảnh 
     {
+        // Xử lý upload ảnh
         $file = $request->file('file');
         // Tệp vượt upload_max_filesize của PHP: báo đúng lỗi dung lượng thay vì "Chưa chọn tệp ảnh."
         if ($file && in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+// Model bảng users: tài khoản người dùng (khách hàng, nhân viên, quản trị viên)
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
@@ -22,11 +23,13 @@ class User extends Authenticatable
 
     public function isAdmin()
     {
+        // Kiểm tra vai trò quản trị viên tối cao (admin)
         return $this->role === 'admin';
     }
 
     public function isStaff()
     {
+        // Kiểm tra vai trò nhân viên cửa hàng (staff)
         return $this->role === 'staff';
     }
 
@@ -38,21 +41,25 @@ class User extends Authenticatable
 
     public function isCustomer()
     {
+        // Kiểm tra vai trò khách hàng thông thường (customer)
         return $this->role === 'customer';
     }
 
     public function cart()
     {
+        // Quan hệ 1-1: mỗi người dùng có 1 giỏ hàng
         return $this->hasOne(Cart::class);
     }
 
     public function orders()
     {
+        // Quan hệ 1-nhiều: danh sách đơn hàng người dùng đã đặt
         return $this->hasMany(Order::class);
     }
 
     public function reviews()
     {
+        // Quan hệ 1-nhiều: danh sách đánh giá người dùng đã gửi
         return $this->hasMany(Review::class);
     }
 

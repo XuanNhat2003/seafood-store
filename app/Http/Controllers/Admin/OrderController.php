@@ -16,6 +16,7 @@ class OrderController extends Controller
     /** GET /admin/orders?page=1&status=...&search=... (port AdminOrderController.GetAll) */
     public function index(Request $request)
     {
+        // Hiển thị danh sách đơn hàng (lọc theo trạng thái và tìm theo mã đơn/tên/SĐT)
         // Query string có thể là mảng (?status[]=x) => bỏ qua thay vì lỗi 500 "Array to string conversion"
         $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
         $search = is_string($request->query('search')) ? $request->query('search') : '';
@@ -54,6 +55,7 @@ class OrderController extends Controller
     /** GET /admin/orders/{id} → JSON chi tiết (OrderDto) */
     public function show($id)
     {
+        // Trả về JSON chi tiết một đơn hàng (kèm danh sách sản phẩm và người đặt)
         $order = Order::with(['items.product', 'user'])->find($id);
         if (! $order) {
             return response()->json(['message' => 'Order not found.'], 404);
@@ -65,6 +67,7 @@ class OrderController extends Controller
     /** PUT /admin/orders/{id}/status  body {status} (port AdminOrderController.UpdateStatus) */
     public function updateStatus(Request $request, $id)
     {
+        // Cập nhật trạng thái một đơn hàng (có kiểm tra luồng chuyển trạng thái và gửi email)
         if (! Order::whereKey($id)->exists()) {
             return response()->json(['message' => 'Order not found.'], 404);
         }
@@ -112,6 +115,7 @@ class OrderController extends Controller
     /** PUT /admin/orders/bulk-status  body {ids: int[], status: string} */
     public function bulkStatus(Request $request)
     {
+        // Cập nhật trạng thái hàng loạt cho nhiều đơn hàng được chọn
         $rawIds = $request->input('ids', []);
         if (! is_array($rawIds)) {
             return response()->json(['message' => 'Danh sách đơn hàng không hợp lệ.'], 400);
@@ -180,6 +184,7 @@ class OrderController extends Controller
 
     private function applyStatusChange(Order $order, $newStatus)
     {
+        // Áp dụng thay đổi trạng thái (hoàn kho nếu hủy, đánh dấu đã thanh toán nếu đã giao)
         // Hủy đơn chưa bị hủy => hoàn lại tồn kho cho từng sản phẩm
         if ($newStatus === 'cancelled' && $order->status !== 'cancelled') {
             foreach ($order->items()->get() as $item) {
@@ -203,6 +208,7 @@ class OrderController extends Controller
 
     private static function isValidTransition($current, $next)
     {
+        // Kiểm tra chuyển trạng thái có đúng thứ tự pending → confirmed → shipping → delivered (hoặc hủy) không
         if ($next === null || trim($next) === '') {
             return false;
         }

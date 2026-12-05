@@ -4,17 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+// Model bảng carts: giỏ hàng của từng khách hàng
 class Cart extends Model
 {
     protected $fillable = ['user_id'];
 
     public function user()
     {
+        // Quan hệ nhiều-1: giỏ hàng thuộc về 1 người dùng
         return $this->belongsTo(User::class);
     }
 
     public function items()
     {
+        // Quan hệ 1-nhiều: danh sách các dòng sản phẩm trong giỏ
         return $this->hasMany(CartItem::class);
     }
 

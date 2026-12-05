@@ -19,8 +19,8 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    // Xử lý đăng nhập cho admin và nhân viên 
     {
+        // Xử lý đăng nhập cho admin và nhân viên
         if (!$request->email || !$request->password) {
             return back()->withInput($request->only('email'))->with('warning', 'Vui lòng điền đầy đủ thông tin!');
         }

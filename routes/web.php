@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 | STOREFRONT (khách ghé thăm)
 |--------------------------------------------------------------------------
 */
+// Trang chủ, danh sách & chi tiết sản phẩm, các trang tĩnh
 Route::get('/', [Shop\HomeController::class, 'index'])->name('home');
 Route::get('/san-pham', [Shop\ProductController::class, 'index'])->name('shop');
 Route::get('/danh-muc/{slug}', [Shop\ProductController::class, 'index'])->name('shop.category');
@@ -19,6 +20,7 @@ Route::get('/tin-tuc', [Shop\PageController::class, 'news'])->name('news');
 Route::get('/lien-he', [Shop\PageController::class, 'contact'])->name('contact');
 Route::post('/lien-he', [Shop\PageController::class, 'submitContact'])->name('contact.submit');
 
+// Đăng nhập, đăng ký, đăng xuất khách hàng (giới hạn 10 lần/phút chống brute-force)
 Route::get('/dang-nhap', [Shop\AuthController::class, 'showLogin'])->name('login');
 Route::post('/dang-nhap', [Shop\AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
 Route::get('/dang-ky', [Shop\AuthController::class, 'showRegister'])->name('register');
@@ -34,18 +36,22 @@ Route::get('/thanh-toan/vnpay-return', [Shop\VnpayController::class, 'return'])-
 |--------------------------------------------------------------------------
 */
 Route::middleware('customer')->group(function () {
+    // Giỏ hàng (trang giỏ hàng + các endpoint AJAX thêm/sửa/xóa)
     Route::get('/gio-hang', [Shop\CartController::class, 'index'])->name('cart');
     Route::post('/gio-hang/items', [Shop\CartController::class, 'add'])->name('cart.add');
     Route::put('/gio-hang/items/{item}', [Shop\CartController::class, 'update'])->name('cart.update');
     Route::delete('/gio-hang/items/{item}', [Shop\CartController::class, 'remove'])->name('cart.remove');
     Route::delete('/gio-hang', [Shop\CartController::class, 'clear'])->name('cart.clear');
 
+    // Thanh toán & kiểm tra mã giảm giá
     Route::get('/thanh-toan', [Shop\CheckoutController::class, 'index'])->name('checkout');
     Route::post('/thanh-toan', [Shop\CheckoutController::class, 'store'])->name('checkout.store');
     Route::post('/thanh-toan/ma-giam-gia', [Shop\CheckoutController::class, 'validateVoucher'])->name('checkout.voucher');
 
+    // Đánh giá sản phẩm / đơn hàng đã giao
     Route::post('/danh-gia', [Shop\ReviewController::class, 'store'])->name('review.store');
 
+    // Quản lý tài khoản cá nhân, đổi mật khẩu, lịch sử & hủy/thanh toán lại đơn hàng
     Route::get('/tai-khoan', [Shop\AccountController::class, 'profile'])->name('account.profile');
     Route::put('/tai-khoan', [Shop\AccountController::class, 'updateProfile'])->name('account.profile.update');
     Route::get('/tai-khoan/doi-mat-khau', [Shop\AccountController::class, 'password'])->name('account.password');
@@ -61,14 +67,18 @@ Route::middleware('customer')->group(function () {
 | ADMIN
 |--------------------------------------------------------------------------
 */
+// Đăng nhập / đăng xuất trang quản trị
 Route::get('/admin/login', [Admin\AuthController::class, 'showLogin'])->name('admin.login');
 Route::post('/admin/login', [Admin\AuthController::class, 'login'])->middleware('throttle:10,1')->name('admin.login.submit');
 Route::post('/admin/logout', [Admin\AuthController::class, 'logout'])->name('admin.logout');
 
+// Khu vực quản trị (yêu cầu đăng nhập với vai trò admin hoặc staff)
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
+    // Tổng quan (Dashboard) & số liệu nhanh cho header
     Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
     Route::get('/quick-stats', [Admin\DashboardController::class, 'quickStats'])->name('quick-stats');
 
+    // Tải ảnh lên thư mục public/uploads
     Route::post('/upload', [Admin\UploadController::class, 'store'])->name('upload');
 
     // Sản phẩm

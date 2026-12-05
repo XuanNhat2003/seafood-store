@@ -10,8 +10,8 @@ class BannerController extends Controller
 {
     /** GET /admin/banners */
     public function index()
-    // Hiển thị danh mục banner quảng cáo theo thứ tự tăng dần 
     {
+        // Hiển thị danh sách banner quảng cáo theo thứ tự tăng dần
         $banners = Banner::orderBy('sort_order')->get();
 
         return view('admin.banners', compact('banners'));

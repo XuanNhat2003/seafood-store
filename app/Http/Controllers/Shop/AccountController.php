@@ -12,14 +12,14 @@ use Illuminate\Support\Facades\Hash;
 class AccountController extends Controller
 {
     public function profile(Request $request)
-    // Hiển thị trang hồ sơ ngưởi dùng 
     {
+        // Hiển thị trang hồ sơ người dùng
         return view('shop.account.profile', ['user' => $request->user()]);
     }
 
     public function updateProfile(Request $request)
-    // cập nhật thông tin hồ sơ người dùng 
     {
+        // Cập nhật thông tin hồ sơ người dùng
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:30',
@@ -32,14 +32,14 @@ class AccountController extends Controller
     }
 
     public function password()
-    // hiển thị trang đổi mật khẩu 
     {
+        // Hiển thị trang đổi mật khẩu
         return view('shop.account.password');
     }
 
     public function updatePassword(Request $request)
-    // thay đổi mật khẩu 
     {
+        // Thay đổi mật khẩu
         $request->validate([
             'current_password' => 'required|string',
             'new_password' => 'required|string|min:6',
@@ -64,8 +64,8 @@ class AccountController extends Controller
     }
 
     public function orders(Request $request)
-    // Hiển thị danh sách đơn hàng của người dùng 
     {
+        // Hiển thị danh sách đơn hàng của người dùng
         $orders = $request->user()->orders()
             ->with(['items.product'])
             ->withCount('items')
@@ -80,8 +80,8 @@ class AccountController extends Controller
     }
 
     public function orderDetail(Request $request, $id)
-    // Hiển thị chi tiết đơn hàng của người dùng 
     {
+        // Hiển thị chi tiết đơn hàng của người dùng
         $order = Order::with('items.product')->where('id', $id)->where('user_id', $request->user()->id)->first();
 
         $userReviews = $order ? Review::where('user_id', $request->user()->id)
@@ -94,8 +94,8 @@ class AccountController extends Controller
 
     /** Khách chỉ được hủy đơn đang chờ xác nhận; hoàn lại tồn kho */
     public function cancelOrder(Request $request, $id)
-    //Hủy đơn hàng đang chờ xác nhận và hoàn lại tồn kho 
     {
+        // Hủy đơn hàng đang chờ xác nhận và hoàn lại tồn kho
         $order = Order::with('items.product')->where('id', $id)->where('user_id', $request->user()->id)->first();
         if (!$order) {
             return back()->with('error', 'Không tìm thấy đơn hàng');

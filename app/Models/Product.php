@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+// Model bảng products: thông tin sản phẩm hải sản, giá Giờ Vàng và thư viện ảnh
 class Product extends Model
 {
     protected $fillable = [
@@ -22,11 +23,13 @@ class Product extends Model
 
     public function category()
     {
+        // Quan hệ nhiều-1: danh mục của sản phẩm
         return $this->belongsTo(Category::class);
     }
 
     public function images()
     {
+        // Quan hệ 1-nhiều: tất cả ảnh trong thư viện của sản phẩm
         return $this->hasMany(ProductImage::class);
     }
 
@@ -39,16 +42,19 @@ class Product extends Model
 
     public function reviews()
     {
+        // Quan hệ 1-nhiều: các đánh giá của khách hàng cho sản phẩm này
         return $this->hasMany(Review::class);
     }
 
     public function cartItems()
     {
+        // Quan hệ 1-nhiều: các dòng giỏ hàng đang chứa sản phẩm này
         return $this->hasMany(CartItem::class);
     }
 
     public function orderItems()
     {
+        // Quan hệ 1-nhiều: các dòng đơn hàng đã mua sản phẩm này
         return $this->hasMany(OrderItem::class);
     }
 
@@ -78,6 +84,7 @@ class Product extends Model
 
     public function getHasSaleAttribute()
     {
+        // Sản phẩm có đang giảm giá (trong khung Giờ Vàng) không
         return $this->is_golden_hour_active;
     }
 
@@ -92,6 +99,7 @@ class Product extends Model
 
     public function getDiscountPercentAttribute()
     {
+        // Phần trăm giảm giá đang áp dụng (0 nếu ngoài Giờ Vàng)
         return $this->is_golden_hour_active
             ? (int) \App\Services\GoldenHourService::settings()['discount_percent']
             : 0;
@@ -99,6 +107,7 @@ class Product extends Model
 
     public static function uniqueSlug($name, $excludeId = null)
     {
+        // Sinh slug URL duy nhất từ tên sản phẩm (tự thêm -2, -3... nếu bị trùng)
         $base = mb_substr(make_slug($name), 0, 180) ?: 'san-pham';
         $slug = $base;
         $suffix = 2;

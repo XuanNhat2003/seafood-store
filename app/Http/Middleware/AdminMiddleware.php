@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Khu vực quản trị: yêu cầu đăng nhập với vai trò admin (tương đương PrivateRoute + policy AdminOnly).
+ * Khu vực quản trị: yêu cầu đăng nhập với vai trò admin hoặc staff.
  */
 class AdminMiddleware
 {

@@ -13,11 +13,13 @@ class PageController extends Controller
 {
     public function about()
     {
+        // Hiển thị trang giới thiệu cửa hàng
         return view('shop.about');
     }
 
     public function promotions()
     {
+        // Hiển thị trang khuyến mãi (giờ vàng và danh sách voucher đang có hiệu lực)
         $u = auth()->user();
         $hasCartItems = $u && $u->role !== 'admin' && $u->cart && $u->cart->items()->exists();
 
@@ -34,16 +36,19 @@ class PageController extends Controller
 
     public function news()
     {
+        // Hiển thị trang tin tức / cẩm nang hải sản
         return view('shop.news');
     }
 
     public function contact()
     {
+        // Hiển thị trang liên hệ
         return view('shop.contact');
     }
 
     public function submitContact(Request $request)
     {
+        // Lưu tin nhắn liên hệ của khách hàng vào cơ sở dữ liệu
         $data = $request->validate([
             'name'    => 'required|string|max:255',
             'email'   => 'required|email|max:255',

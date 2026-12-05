@@ -13,8 +13,8 @@ class InventoryController extends Controller
 
     /** GET /admin/inventory (port AdminInventoryController.GetInventoryList; lọc/tìm kiếm làm ở client như React) */
     public function index(Request $request)
-    // Hiển thị danh sách tồn kho sản phẩm theo thứ tự tăng dần cảu số lượng tồn kho, sau đó là id sản phẩm 
     {
+        // Hiển thị danh sách tồn kho sản phẩm theo thứ tự tăng dần của số lượng tồn kho, sau đó là ID sản phẩm
         $products = Product::with('category.parent')
             ->orderBy('stock_quantity')
             ->orderBy('id')
@@ -23,7 +23,7 @@ class InventoryController extends Controller
         $items = $products->map(function ($p) {
             return $this->toItem($p);
         });
-        // Đếm số lượng sản phẩm theo trạng thái tồn kho 
+        // Đếm số lượng sản phẩm theo trạng thái tồn kho
         $totalCount = $items->count();
         $outOfStockCount = $items->filter(function ($i) {
             return $i['stockQuantity'] === 0;
@@ -49,8 +49,8 @@ class InventoryController extends Controller
 
     /** POST /admin/inventory/import  body {productId, quantity} */
     public function import(Request $request)
-    // Nhập thêm số lượng sản phẩm vào kho 
     {
+        // Nhập thêm số lượng sản phẩm vào kho
         $rawQty = $request->input('quantity', 0);
         $rawId = $request->input('productId', 0);
         // Chỉ nhận giá trị số (mảng/chuỗi lạ → 0) để tránh (int)[5] === 1 hoặc lỗi 500
@@ -81,8 +81,8 @@ class InventoryController extends Controller
 
     /** PUT /admin/inventory/update  body {productId, stockQuantity} */
     public function update(Request $request)
-    // cập nhật số lượng tồn kho sản phẩm
     {
+        // Cập nhật số lượng tồn kho sản phẩm
         $rawQty = $request->input('stockQuantity');
         $rawId = $request->input('productId', 0);
 

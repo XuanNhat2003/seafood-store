@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+// Model bảng categories: danh mục hải sản (hỗ trợ phân cấp cha - con)
 class Category extends Model
 {
     public $timestamps = false;
@@ -20,16 +21,19 @@ class Category extends Model
 
     public function parent()
     {
+        // Quan hệ nhiều-1: danh mục cha (null nếu là danh mục gốc)
         return $this->belongsTo(Category::class, 'parent_id');
     }
 
     public function children()
     {
+        // Quan hệ 1-nhiều: các danh mục con trực thuộc
         return $this->hasMany(Category::class, 'parent_id');
     }
 
     public function products()
     {
+        // Quan hệ 1-nhiều: các sản phẩm thuộc danh mục này
         return $this->hasMany(Product::class);
     }
 

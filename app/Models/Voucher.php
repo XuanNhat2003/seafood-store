@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+// Model bảng vouchers: mã giảm giá (giảm theo % hoặc số tiền cố định)
 class Voucher extends Model
 {
     protected $fillable = [
@@ -19,6 +20,7 @@ class Voucher extends Model
 
     public static function findByCode($code)
     {
+        // Tìm voucher theo mã (không phân biệt chữ hoa/thường)
         $code = strtoupper(trim((string) $code));
         return static::whereRaw('UPPER(code) = ?', [$code])->first();
     }

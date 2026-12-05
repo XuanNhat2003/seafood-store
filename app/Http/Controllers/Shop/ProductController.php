@@ -15,6 +15,7 @@ class ProductController extends Controller
     /** /san-pham, /danh-muc/{slug} */
     public function index(Request $request, $slug = null)
     {
+        // Hiển thị danh sách sản phẩm ở shop (lọc theo danh mục, từ khóa, sắp xếp giá và phân trang)
         $str = function ($v, $default = '') {
             return is_string($v) ? $v : $default; // bỏ qua tham số dạng mảng (?search[]=...)
         };
@@ -87,6 +88,7 @@ class ProductController extends Controller
     /** /san-pham/{slug} */
     public function show($slug)
     {
+        // Hiển thị trang chi tiết sản phẩm, đánh giá đã duyệt và sản phẩm tương tự
         $product = Product::with(['category', 'orderedImages'])
             ->where('slug', $slug)->where('is_active', true)->first();
 

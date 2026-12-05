@@ -13,6 +13,7 @@ class ReviewController extends Controller
     /** POST /danh-gia — đánh giá cả đơn hàng hoặc từng sản phẩm */
     public function store(Request $request)
     {
+        // Lưu hoặc cập nhật đánh giá của khách hàng (hỗ trợ cả form thường và AJAX)
         $user = $request->user();
         $rating = (int) $request->input('rating');
         $comment = is_string($request->input('comment')) ? trim($request->input('comment')) : '';

@@ -13,8 +13,8 @@ class VoucherController extends Controller
 {
     /** GET /admin/vouchers (port AdminVoucherController.GetAll + thống kê client-side của Vouchers.jsx) */
     public function index(Request $request)
-    // Hiển thị danh sách voucher, thống kê số lượng voucher theo trạng thái (còn hiệu lực, hết hạn) 
     {
+        // Hiển thị danh sách voucher, thống kê số lượng theo trạng thái (còn hiệu lực, hết hạn)
         $vouchers = Voucher::orderByDesc('created_at')->orderByDesc('id')->get();
         $now = now();
 
@@ -49,8 +49,8 @@ class VoucherController extends Controller
 
     /** POST /admin/vouchers/golden-hour */
     public function saveGoldenHour(Request $request)
-    // cập nhật cấu hình khuyến mãi giờ vàng và danh sách sản phẩm áp dụng
     {
+        // Cập nhật cấu hình khuyến mãi giờ vàng và danh sách sản phẩm áp dụng
         $mode = $request->input('mode', 'auto') === 'manual' ? 'manual' : 'auto';
         $productIds = $request->input('productIds', []);
         if ($mode === 'manual' && empty($productIds)) {
@@ -75,8 +75,8 @@ class VoucherController extends Controller
 
     /** POST /admin/vouchers */
     public function store(Request $request)
-    // thêm voucher mới 
     {
+        // Thêm voucher mới
         $code = trim((string) $request->input('code', ''));
         if ($code === '') {
             return response()->json(['message' => 'Mã voucher không được để trống.'], 400);
@@ -103,8 +103,8 @@ class VoucherController extends Controller
 
     /** PUT /admin/vouchers/{id} */
     public function update(Request $request, $id)
-    // cập nhật thông tin voucher
     {
+        // Cập nhật thông tin voucher
         $voucher = Voucher::find($id);
         if (!$voucher) {
             return response()->json(['message' => 'Không tìm thấy voucher.'], 404);
@@ -136,8 +136,8 @@ class VoucherController extends Controller
 
     /** DELETE /admin/vouchers/{id} */
     public function destroy($id)
-    // xóa voucher
     {
+        // Xóa voucher
         $voucher = Voucher::find($id);
         if (!$voucher) {
             return response()->json(['message' => 'Không tìm thấy voucher.'], 404);
@@ -152,8 +152,8 @@ class VoucherController extends Controller
      * Đọc các trường còn lại của CreateVoucherDto. Trả về mảng dữ liệu hoặc chuỗi lỗi.
      */
     private function payload(Request $request)
-    // đọc dữ liệu từ request 
     {
+        // Đọc và kiểm tra dữ liệu từ request
         $type = $request->input('discountType', 'fixed');
         if ($type !== 'percentage') {
             $type = 'fixed';
@@ -196,8 +196,8 @@ class VoucherController extends Controller
      * Sau đó quy đổi sang giờ địa phương (Asia/Ho_Chi_Minh) để lưu vào cột DATETIME.
      */
     private function parseExpiry($value)
-    // chuyển đổi chuỗi ngày hết hạn theo múi giờ ứng dụng 
     {
+        // Chuyển đổi chuỗi ngày hết hạn theo múi giờ ứng dụng
         $value = trim((string) $value);
         if ($value === '') {
             return null;
@@ -216,8 +216,8 @@ class VoucherController extends Controller
     }
 
     private function toDto(Voucher $v)
-    // chuyển đổi đối tượng voucher sang mảng dữ liệu để trả về 
     {
+        // Chuyển đổi đối tượng voucher sang mảng dữ liệu để trả về
         return [
             'id' => $v->id,
             'code' => $v->code,

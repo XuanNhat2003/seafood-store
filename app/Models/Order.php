@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+// Model bảng orders: thông tin đơn hàng, trạng thái giao hàng và thanh toán VNPay/COD
 class Order extends Model
 {
     protected $fillable = [
@@ -23,11 +24,13 @@ class Order extends Model
 
     public function user()
     {
+        // Quan hệ nhiều-1: người dùng đã đặt đơn hàng này
         return $this->belongsTo(User::class);
     }
 
     public function items()
     {
+        // Quan hệ 1-nhiều: các dòng sản phẩm trong đơn hàng
         return $this->hasMany(OrderItem::class);
     }
 

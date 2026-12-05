@@ -15,11 +15,13 @@ class GoldenHourService
 
     public static function storagePath()
     {
+        // Đường dẫn file JSON lưu cấu hình Giờ Vàng
         return storage_path('app/golden_hour.json');
     }
 
     public static function defaultSettings()
     {
+        // Cấu hình Giờ Vàng mặc định khi chưa có file lưu trữ
         return [
             'enabled' => true,
             'mode' => 'auto',
@@ -34,6 +36,7 @@ class GoldenHourService
 
     public static function settings()
     {
+        // Đọc và chuẩn hóa cấu hình Giờ Vàng (có cache trong request)
         if (self::$cachedSettings !== null) {
             return self::$cachedSettings;
         }
@@ -55,7 +58,7 @@ class GoldenHourService
         $dailyLimit = max(1, min(20, $dailyLimit));
         $discount = isset($raw['discount_percent']) ? (int) $raw['discount_percent'] : $defaults['discount_percent'];
         $discount = max(1, min(80, $discount));
-        // Khung giờ hợp lệ (giờ bắt đầu < giờ kết thúc) 
+        // Lọc các khung giờ hợp lệ (giờ bắt đầu < giờ kết thúc)
         $slots = [];
         if (!empty($raw['slots']) && is_array($raw['slots'])) {
             foreach ($raw['slots'] as $idx => $s) {
@@ -73,7 +76,7 @@ class GoldenHourService
                 }
             }
         }
-        //Nếu không có chung khung giờ hợp lệ, dùng mặc định
+        // Nếu không có khung giờ hợp lệ, dùng mặc định
         if (empty($slots)) {
             $slots = $defaults['slots'];
         }
@@ -101,8 +104,8 @@ class GoldenHourService
     }
 
     public static function saveSettings(array $data)
-    // Lưu cài đặt giờ vàng
     {
+        // Lưu cài đặt Giờ Vàng ra file JSON và xóa cache
         $enabled = !empty($data['enabled']);
         $mode = ($data['mode'] ?? 'auto') === 'manual' ? 'manual' : 'auto';
         $dailyLimit = max(1, min(20, (int) ($data['daily_limit'] ?? 5)));
@@ -131,7 +134,7 @@ class GoldenHourService
         usort($slots, function ($a, $b) {
             return strcmp($a['start'], $b['start']);
         });
-        // Lọc danh sách ID sản phẩm hợp lệ (số nguyên dương, không trùng lặp) 
+        // Lọc danh sách ID sản phẩm hợp lệ (số nguyên dương, không trùng lặp)
         $productIds = [];
         if (!empty($data['product_ids']) && is_array($data['product_ids'])) {
             $productIds = array_values(array_unique(array_filter(array_map('intval', $data['product_ids']), function ($id) {
@@ -161,8 +164,8 @@ class GoldenHourService
     }
 
     public static function clearCache()
-    // Xóa cache cài đặt và danh sách sản phẩm giờ vàng 
     {
+        // Xóa cache cài đặt và danh sách sản phẩm Giờ Vàng
         self::$cachedSettings = null;
         self::$cachedDailyProductIds = [];
     }
@@ -241,11 +244,13 @@ class GoldenHourService
 
     public static function isProductIncluded($productId)
     {
+        // Kiểm tra sản phẩm có nằm trong danh sách Giờ Vàng hôm nay không
         return in_array((int) $productId, self::effectiveProductIds(), true);
     }
 
     public static function status(Carbon $now = null)
     {
+        // Tính trạng thái Giờ Vàng hiện tại (đang diễn ra, khung sắp tới, danh sách khung giờ)
         $settings = self::settings();
         $tz = config('app.timezone', 'Asia/Ho_Chi_Minh');
         $now = $now ? $now->copy()->setTimezone($tz) : Carbon::now($tz);
@@ -314,6 +319,7 @@ class GoldenHourService
 
     public static function isActiveNow(Carbon $now = null)
     {
+        // Kiểm tra hiện tại có đang trong khung Giờ Vàng không
         $st = self::status($now);
         return $st['is_active'];
     }
@@ -340,6 +346,7 @@ class GoldenHourService
 
     public static function products()
     {
+        // Lấy danh sách Model sản phẩm Giờ Vàng theo đúng thứ tự đã chọn
         $ids = self::effectiveProductIds();
         if (empty($ids)) {
             return collect();
@@ -357,6 +364,7 @@ class GoldenHourService
 
     private static function normalizeTime($value)
     {
+        // Chuẩn hóa chuỗi giờ về định dạng HH:MM (trả về null nếu sai định dạng)
         $value = trim((string) $value);
         if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $value, $m)) {
             return null;

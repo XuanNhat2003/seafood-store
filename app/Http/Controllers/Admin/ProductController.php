@@ -19,6 +19,7 @@ class ProductController extends Controller
     /** GET /admin/products?page=1&search=...&categoryId=... */
     public function index(Request $request)
     {
+        // Hiển thị danh sách sản phẩm (có phân trang, tìm kiếm và lọc theo danh mục)
         $search = trim($this->str($request->query('search', '')));
         $categoryId = $request->query('categoryId', '');
         $categoryId = is_numeric($categoryId) ? (int) $categoryId : '';
@@ -67,6 +68,7 @@ class ProductController extends Controller
     /** GET /admin/products/{id} — chi tiết (JSON) cho modal xem/sửa */
     public function show($id)
     {
+        // Trả về JSON chi tiết sản phẩm kèm thư viện ảnh cho modal xem/sửa
         $product = Product::with(['category', 'orderedImages'])->find($id);
         if (! $product) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
@@ -78,6 +80,7 @@ class ProductController extends Controller
     /** POST /admin/products */
     public function store(Request $request)
     {
+        // Thêm sản phẩm mới, tự sinh mã SPxxx, slug và đồng bộ ảnh đại diện
         $data = $this->validatedPayload($request);
         if (is_string($data)) {
             return response()->json(['message' => $data], 400);
@@ -106,6 +109,7 @@ class ProductController extends Controller
     /** PUT /admin/products/{id} */
     public function update(Request $request, $id)
     {
+        // Cập nhật thông tin sản phẩm và đồng bộ lại ảnh đại diện
         $product = Product::find($id);
         if (! $product) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
@@ -136,6 +140,7 @@ class ProductController extends Controller
     /** DELETE /admin/products/{id} — ngừng kinh doanh (soft delete) */
     public function deactivate($id)
     {
+        // Chuyển sản phẩm sang trạng thái ngừng kinh doanh (ẩn khỏi shop, vẫn giữ lịch sử đơn)
         $product = Product::find($id);
         if (! $product) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
@@ -150,6 +155,7 @@ class ProductController extends Controller
     /** DELETE /admin/products/{id}/permanent — chỉ xóa khi chưa phát sinh đơn hàng */
     public function destroy($id)
     {
+        // Xóa vĩnh viễn sản phẩm (chỉ cho phép khi chưa từng có trong đơn hàng nào)
         $product = Product::find($id);
         if (! $product) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
@@ -170,6 +176,7 @@ class ProductController extends Controller
     /** POST /admin/products/{id}/images {imageUrl, isPrimary, sortOrder} */
     public function addImage(Request $request, $id)
     {
+        // Thêm ảnh vào thư viện của sản phẩm (nếu chọn ảnh chính thì cập nhật luôn image_url)
         $product = Product::find($id);
         if (! $product) {
             return response()->json(['message' => 'Không tìm thấy sản phẩm.'], 404);
@@ -209,6 +216,7 @@ class ProductController extends Controller
     /** DELETE /admin/products/{id}/images/{imageId} */
     public function deleteImage($id, $imageId)
     {
+        // Xóa một ảnh khỏi thư viện của sản phẩm
         $image = ProductImage::where('id', $imageId)->where('product_id', $id)->first();
         if (! $image) {
             return response()->json(['message' => 'Không tìm thấy ảnh sản phẩm.'], 404);

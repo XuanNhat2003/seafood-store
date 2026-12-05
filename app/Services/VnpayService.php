@@ -12,6 +12,7 @@ class VnpayService
 {
     public function isConfigured()
     {
+        // Kiểm tra đã cấu hình đủ mã website (TmnCode) và khóa bí mật (HashSecret) chưa
         return config('vnpay.tmn_code') && config('vnpay.hash_secret');
     }
 
@@ -75,6 +76,7 @@ class VnpayService
 
     public function isSuccess(array $input)
     {
+        // Giao dịch thành công khi cả ResponseCode và TransactionStatus đều bằng '00'
         return ($input['vnp_ResponseCode'] ?? '') === '00'
             && ($input['vnp_TransactionStatus'] ?? '00') === '00';
     }
@@ -84,36 +86,34 @@ class VnpayService
      * Trả về [Order|null, string code]: ok | not_found | invalid_amount | already | failed
      */
     public function applyResult(array $input)
-    //Tìm đơn hàng theo mã giao dịch vnp_TxnRef,
-    //  đồng thời khóa tạm đơn hàng đó lại để nếu 2 tin nhắn đến cùng lúc thì tin thứ 2 phải đứng chờ.
     {
+        // Tìm đơn hàng theo mã giao dịch vnp_TxnRef và khóa dòng (lockForUpdate) để 2 callback đến cùng lúc phải xử lý tuần tự
         return DB::transaction(function () use ($input) {
             $order = Order::where('vnpay_txn_ref', $input['vnp_TxnRef'] ?? '')
                 ->lockForUpdate()
                 ->first();
-            //Không tìm thấy đơn hàng nào khớp mã
+            // Không tìm thấy đơn hàng nào khớp mã giao dịch
             if (!$order) {
                 return [null, 'not_found'];
             }
-            //Kiểm tra số tiền VNPay báo về có khớp tổng tiền đơn hàng không
+            // Kiểm tra số tiền VNPay báo về (đã nhân 100) có khớp tổng tiền đơn hàng không
             if ((int) ($input['vnp_Amount'] ?? 0) !== (int) round($order->total_amount) * 100) {
                 return [$order, 'invalid_amount'];
             }
-            //ĐÂY LÀ CHỖ CHỐNG CALLBACK LẶP:
-            // đơn thanh toán rồi dừng tại đây, trả về already
+            // Chống callback lặp: nếu đơn đã thanh toán rồi thì dừng tại đây và trả về 'already'
             if ($order->payment_status === 'paid') {
                 return [$order, 'already'];
             }
-            //nếu chưa thanh toán mà báo thành công thì cập nhật lại đơn hàng trả về ok, nếu báo lỗi trả về failed
+            // Nếu VNPay báo giao dịch thất bại hoặc bị hủy thì trả về 'failed'
             if (!$this->isSuccess($input)) {
                 return [$order, 'failed'];
             }
-            //CHỖ CHỐNG CALLBACK LẶP:
-            $order->payment_status = 'paid'; // dừng ngay tại đây, trả về chữ 'already', không chạy xuống phần lưu lại bên dưới nữa.
+            // Thanh toán thành công lần đầu: đánh dấu 'paid' để các callback lặp sau đó dừng ở nhánh 'already' phía trên
+            $order->payment_status = 'paid';
             $order->paid_at = now();
             $order->vnpay_transaction_no = $input['vnp_TransactionNo'] ?? null;
             $order->vnpay_bank_code = $input['vnp_BankCode'] ?? null;
-            $order->save(); //lưu vào data 
+            $order->save(); // Lưu trạng thái thanh toán vào cơ sở dữ liệu
 
             return [$order, 'ok'];
         });
@@ -142,6 +142,7 @@ class VnpayService
 
     private function buildQuery(array $params)
     {
+        // Nối các tham số theo chuẩn urlencode của VNPay để ký HMAC-SHA512
         $parts = [];
         foreach ($params as $key => $value) {
             $parts[] = urlencode($key) . '=' . urlencode($value);

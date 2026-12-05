@@ -62,25 +62,25 @@ class VnpayController extends Controller
     {
         $input = $request->query();
         try {
-            //ktra chữ ký xem đúng chưa
+            // Kiểm tra chữ ký VNPay có hợp lệ không
             if (!$vnpay->verify($input)) {
                 return response()->json(['RspCode' => '97', 'Message' => 'Invalid signature']);
             }
-            //kiểm tra 
+            // Đối chiếu đơn hàng, số tiền và cập nhật trạng thái thanh toán
             [$order, $code] = $vnpay->applyResult($input);
 
             switch ($code) {
-                case 'not_found': //trả 01: không thấy đơn 
+                case 'not_found': // Trả mã 01: không tìm thấy đơn hàng
                     return response()->json(['RspCode' => '01', 'Message' => 'Order not found']);
-                case 'invalid_amount': //Trả mã 04 (Sai số tiền).
+                case 'invalid_amount': // Trả mã 04: sai số tiền
                     return response()->json(['RspCode' => '04', 'Message' => 'Invalid amount']);
-                case 'already': //Trả mã 02 (Đơn đã xác nhận rồi).
+                case 'already': // Trả mã 02: đơn đã xác nhận rồi
                     return response()->json(['RspCode' => '02', 'Message' => 'Order already confirmed']);
                 case 'ok':
-                    //lệnh gửi email, nên khi rơi vào case 'already' thì không gửi lại email nữa.
-                    //'ok' (lần đầu thành công) → Gửi 1 email báo đã thanh toán cho khách, rồi chạy xuống default trả mã 00 
+                    // Chỉ gửi email khi thanh toán thành công lần đầu ('ok') để tránh gửi trùng ở case 'already',
+                    // sau đó chạy xuống default để trả mã 00
                     OrderMailer::sendPaid($order, optional($order->user)->email);
-                // no break
+                    // no break
                 default:
                     return response()->json(['RspCode' => '00', 'Message' => 'Confirm Success']);
             }

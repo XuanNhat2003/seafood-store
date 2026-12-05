@@ -42,8 +42,8 @@ class DashboardController extends Controller
 
     /** GET /admin/quick-stats — số đơn chờ & liên hệ chưa đọc cho header */
     public function quickStats()
-    // lấy số liệu nhanh 
     {
+        // Lấy số liệu nhanh
         return response()->json([
             'pendingOrders' => Order::where('status', 'pending')->count(),
             'unreadContacts' => Contact::where('is_read', false)->count(),
@@ -51,8 +51,8 @@ class DashboardController extends Controller
     }
 
     private function stats()
-    // lấy ssoo liệu thông kê tổng quan 
     {
+        // Lấy số liệu thống kê tổng quan
         return [
             'totalOrders' => Order::count(),
             'totalProducts' => Product::where('is_active', true)->count(),

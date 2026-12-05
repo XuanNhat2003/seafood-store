@@ -17,8 +17,8 @@ class UserController extends Controller
      * GET /admin/users — Danh sách người dùng, nhân viên & phân quyền vai trò
      */
     public function index(Request $request)
-    // Hiển thị danh sách người dùng, lọc theo vai trò tìm kiếm 
     {
+        // Hiển thị danh sách người dùng, lọc theo vai trò và từ khóa tìm kiếm
         $search = is_string($request->query('search')) ? $request->query('search') : '';
         $role = is_string($request->query('role')) ? trim($request->query('role')) : '';
 
@@ -72,8 +72,8 @@ class UserController extends Controller
      * POST /admin/users/staff — Tạo tài khoản nhân viên mới (Quản lý nhân viên)
      */
     public function storeStaff(Request $request)
-    // Tạo tài khoản nhân viên mới 
     {
+        // Tạo tài khoản nhân viên mới
         $request->validate([
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
@@ -105,8 +105,8 @@ class UserController extends Controller
      * PUT /admin/users/{id}/role — Phân quyền vai trò người dùng (Quản lý vai trò)
      */
     public function updateRole(Request $request, $id)
-    // cập nhật vai trò người dùng 
     {
+        // Cập nhật vai trò người dùng
         $request->validate([
             'role' => 'required|in:customer,staff,admin',
         ]);
@@ -142,8 +142,8 @@ class UserController extends Controller
      * PUT /admin/users/{id}/status — Khóa / Mở khóa tài khoản
      */
     public function toggleStatus($id)
-    // khóa hoặc mở khóa tài khoản 
     {
+        // Khóa hoặc mở khóa tài khoản
         $user = User::find($id);
         if (!$user) {
             return response()->json(['message' => 'Không tìm thấy người dùng.'], 404);

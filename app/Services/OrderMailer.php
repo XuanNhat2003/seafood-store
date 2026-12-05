@@ -17,21 +17,25 @@ class OrderMailer
 {
     public static function sendConfirmation(Order $order, $toEmail)
     {
+        // Gửi email xác nhận khi khách vừa đặt đơn hàng
         self::send($toEmail, new OrderConfirmationMail($order), 'XÁC NHẬN ĐƠN HÀNG', $order);
     }
 
     public static function sendStatusUpdate(Order $order, $toEmail)
     {
+        // Gửi email thông báo khi Admin cập nhật trạng thái đơn hàng
         self::send($toEmail, new OrderStatusUpdatedMail($order), 'CẬP NHẬT ĐƠN HÀNG', $order);
     }
 
     public static function sendPaid(Order $order, $toEmail)
     {
+        // Gửi email thông báo thanh toán VNPay thành công
         self::send($toEmail, new OrderPaidMail($order), 'THANH TOÁN THÀNH CÔNG', $order);
     }
 
     private static function send($toEmail, $mailable, $label, Order $order)
     {
+        // Hàm gửi mail dùng chung: bọc try/catch để lỗi SMTP không làm gián đoạn đơn hàng
         if (! $toEmail) {
             return;
         }

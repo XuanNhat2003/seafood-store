@@ -14,6 +14,7 @@ class ReportController extends Controller
     /** GET /admin/reports?startDate=yyyy-MM-dd&endDate=yyyy-MM-dd (port of AdminReportController.GetSalesReport) */
     public function index(Request $request)
     {
+        // Thống kê báo cáo bán hàng theo khoảng ngày (doanh thu, đơn hàng, top sản phẩm & khách hàng)
         $start = $this->parseDate($request->query('startDate'));
         $end = $this->parseDate($request->query('endDate'));
 
@@ -112,6 +113,7 @@ class ReportController extends Controller
     /** Parse exact "yyyy-MM-dd", null if missing/invalid (giống DateTime.TryParseExact). */
     private function parseDate($value)
     {
+        // Phân tích chuỗi ngày đúng định dạng yyyy-MM-dd, trả về null nếu không hợp lệ
         if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($value))) {
             return null;
         }

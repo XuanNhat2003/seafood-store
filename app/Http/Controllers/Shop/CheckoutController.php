@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 class CheckoutController extends Controller
 {
     public function index(Request $request)
-    // Hiển thị trang thanh toán 
     {
+        // Hiển thị trang thanh toán
         $cart = $request->user()->getOrCreateCart();
         return view('shop.checkout', [
             'cart' => $cart->toCartArray(),
@@ -26,8 +26,8 @@ class CheckoutController extends Controller
 
     /** POST /thanh-toan/ma-giam-gia {code, orderAmount} — kiểm tra mã giảm giá */
     public function validateVoucher(Request $request)
-    // Kiểm tra mã giảm giá 
     {
+        // Kiểm tra mã giảm giá
         $code = is_string($request->input('code')) ? strtoupper(trim($request->input('code'))) : '';
         $orderAmount = (float) $request->input('orderAmount', 0);
         $voucher = Voucher::findByCode($code);
@@ -53,8 +53,8 @@ class CheckoutController extends Controller
 
     /** POST /thanh-toan — tạo đơn hàng từ giỏ (port OrderController.CreateOrder) */
     public function store(Request $request, VnpayService $vnpay)
-    // Xử lsy thanh toán và tạo đơn hàng 
     {
+        // Xử lý thanh toán và tạo đơn hàng
         $request->validate([
             'full_name' => 'required|string|max:255',
             'phone' => 'required|string|max:30',

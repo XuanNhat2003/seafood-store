@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Hash;
 class AuthController extends Controller
 {
     public function showLogin()
-    //Hiển thị trang đăng nhập
     {
+        // Hiển thị trang đăng nhập
         if (Auth::check()) {
             if (Auth::user()->canAccessAdmin()) {
                 return redirect()->route('admin.dashboard');
@@ -23,8 +23,8 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    // Xử lý trang đăng nhập 
     {
+        // Xử lý đăng nhập
         $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
@@ -52,8 +52,8 @@ class AuthController extends Controller
     }
 
     public function showRegister()
-    // Hiển thị trang đăng ký 
     {
+        // Hiển thị trang đăng ký
         if (Auth::check() && Auth::user()->role !== 'admin') {
             return redirect('/');
         }
@@ -61,8 +61,8 @@ class AuthController extends Controller
     }
 
     public function register(Request $request)
-    // Xử lý trang đăng ký 
     {
+        // Xử lý đăng ký
         $request->validate([
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
@@ -97,8 +97,8 @@ class AuthController extends Controller
     }
 
     public function logout(Request $request)
-    // Xử lý đăng xuất 
     {
+        // Xử lý đăng xuất
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

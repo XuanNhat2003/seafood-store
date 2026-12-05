@@ -10,8 +10,8 @@ class ReviewController extends Controller
 {
     /** GET /admin/reviews?page=1&rating=&approved=true|false&search= (port of AdminReviewController.GetAll) */
     public function index(Request $request)
-    //Hiển thị danh sách sản phẩm theo đánh giá 
     {
+        // Hiển thị danh sách đánh giá sản phẩm (lọc theo số sao, trạng thái duyệt và từ khóa)
         $pageSize = 10;
         $search = trim((string) $request->query('search', ''));
         $rating = (string) $request->query('rating', '');
@@ -56,8 +56,8 @@ class ReviewController extends Controller
 
     /** PUT /admin/reviews/{id}/approval  body: { isApproved: bool } */
     public function setApproval(Request $request, $id)
-    // Cập nhật trạng thái duyệt đánh giá 
     {
+        // Cập nhật trạng thái duyệt đánh giá
         $review = Review::find($id);
         if (!$review) {
             return response()->json(['message' => 'Không tìm thấy đánh giá.'], 404);
@@ -75,8 +75,8 @@ class ReviewController extends Controller
 
     /** DELETE /admin/reviews/{id} */
     public function destroy($id)
-    // xóa đánh giá 
     {
+        // Xóa đánh giá
         $review = Review::find($id);
         if (!$review) {
             return response()->json(['message' => 'Không tìm thấy đánh giá.'], 404);

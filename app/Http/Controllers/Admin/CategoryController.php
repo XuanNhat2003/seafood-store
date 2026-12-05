@@ -10,8 +10,8 @@ class CategoryController extends Controller
 {
     /** GET /admin/categories — danh sách phân cấp (danh mục gốc + các danh mục con bên dưới) */
     public function index()
-    // Hiển thị danh sách danh mục tăng dần 
     {
+        // Hiển thị danh sách danh mục phân cấp cha - con
         $all = Category::with('parent')->withCount('products')->get();
 
         $sorter = function ($a, $b) {
@@ -22,7 +22,8 @@ class CategoryController extends Controller
         };
 
         $roots = $all->filter(function ($c) {
-            return $c->parent_id === null; })->sort($sorter)->values();
+            return $c->parent_id === null;
+        })->sort($sorter)->values();
 
         $ordered = collect();
         $categoryTree = collect();
@@ -31,7 +32,8 @@ class CategoryController extends Controller
             $ordered->push($root);
             $usedIds[$root->id] = true;
             $children = $all->filter(function ($c) use ($root) {
-                return $c->parent_id === $root->id; })->sort($sorter)->values();
+                return $c->parent_id === $root->id;
+            })->sort($sorter)->values();
             foreach ($children as $ch) {
                 $ordered->push($ch);
                 $usedIds[$ch->id] = true;
@@ -41,7 +43,7 @@ class CategoryController extends Controller
             $categoryTree->push($root);
         }
 
-        // Thêm các danh mục con "mồ côi" (cha không con) để không bị mất
+        // Thêm các danh mục con "mồ côi" (cha không còn) để không bị mất
         $orphans = collect();
         foreach ($all as $c) {
             if ($c->parent_id !== null && !isset($usedIds[$c->id])) {
@@ -54,7 +56,8 @@ class CategoryController extends Controller
         $parentOptions = $roots;
         $rootCount = $categoryTree->count();
         $childCount = $all->filter(function ($c) {
-            return $c->parent_id !== null; })->count();
+            return $c->parent_id !== null;
+        })->count();
 
         return view('admin.categories', compact(
             'categories',
@@ -86,8 +89,8 @@ class CategoryController extends Controller
 
     /** POST /admin/categories */
     public function store(Request $request)
-    // Thêm danh mục mới 
     {
+        // Thêm danh mục mới
         $data = $this->payload($request);
         if ($error = $this->validateData($data)) {
             return response()->json(['message' => $error], 400);
@@ -106,8 +109,8 @@ class CategoryController extends Controller
 
     /** PUT /admin/categories/{id} */
     public function update(Request $request, $id)
-    // cập nhật danh mục
     {
+        // Cập nhật danh mục
         $category = Category::find($id);
         if (!$category) {
             return response()->json(['message' => 'Không tìm thấy danh mục.'], 404);
@@ -144,8 +147,8 @@ class CategoryController extends Controller
 
     /** DELETE /admin/categories/{id} */
     public function destroy($id)
-    // xáo danh mục
     {
+        // Xóa danh mục
         $category = Category::find($id);
         if (!$category) {
             return response()->json(['message' => 'Không tìm thấy danh mục.'], 404);
@@ -172,7 +175,8 @@ class CategoryController extends Controller
         $isActive = $request->input('isActive', true);
         // Mảng/đối tượng (payload sai) → '' / null thay vì lỗi 500 "Array to string conversion"
         $str = function ($v) {
-            return is_scalar($v) ? (string) $v : null; };
+            return is_scalar($v) ? (string) $v : null;
+        };
         $description = $str($request->input('description'));
         $imageUrl = $str($request->input('imageUrl'));
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+// Model bảng cart_items: từng sản phẩm và số lượng nằm trong giỏ hàng
 class CartItem extends Model
 {
     public $timestamps = false;
@@ -17,11 +18,13 @@ class CartItem extends Model
 
     public function cart()
     {
+        // Quan hệ nhiều-1: dòng sản phẩm thuộc về 1 giỏ hàng
         return $this->belongsTo(Cart::class);
     }
 
     public function product()
     {
+        // Quan hệ nhiều-1: liên kết tới sản phẩm tương ứng
         return $this->belongsTo(Product::class);
     }
 

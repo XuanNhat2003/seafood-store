@@ -12,6 +12,7 @@ class HomeController extends Controller
 {
     public function index()
     {
+        // Hiển thị trang chủ: banner, sản phẩm bán chạy, nổi bật và sản phẩm theo từng danh mục gốc
         $banners = Banner::where('is_active', true)->orderBy('sort_order')->get();
 
         // Hải sản bán chạy: theo tổng số lượng đã bán (fallback: mới nhất) — GET /api/products/best-sellers
