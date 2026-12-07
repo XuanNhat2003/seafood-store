@@ -4,10 +4,13 @@ namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Bài unit test mẫu mặc định của Laravel/PHPUnit để kiểm tra môi trường chạy test hoạt động.
+ */
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * Kiểm tra khẳng định cơ bản (assertTrue) luôn đúng.
      *
      * @return void
      */
