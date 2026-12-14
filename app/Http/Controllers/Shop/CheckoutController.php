@@ -75,6 +75,7 @@ class CheckoutController extends Controller
         }
 
         try {
+            //Khóa các dòng products trong giỏ hàng để 2 người đặt cùng lúc phải kiểm tra và trừ stock_quantity tuần tự.
             $order = DB::transaction(function () use ($request, $user) {
                 $cart = $user->getOrCreateCart();
                 $items = $cart->items()->with([

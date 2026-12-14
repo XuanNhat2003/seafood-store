@@ -17,7 +17,6 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         // Hiển thị danh sách đơn hàng (lọc theo trạng thái và tìm theo mã đơn/tên/SĐT)
-        // Query string có thể là mảng (?status[]=x) => bỏ qua thay vì lỗi 500 "Array to string conversion"
         $status = is_string($request->query('status')) ? trim($request->query('status')) : '';
         $search = is_string($request->query('search')) ? $request->query('search') : '';
 
@@ -53,11 +52,12 @@ class OrderController extends Controller
     }
 
     /** GET /admin/orders/{id} → JSON chi tiết (OrderDto) */
+    //xem chi tiết đơn 
     public function show($id)
     {
         // Trả về JSON chi tiết một đơn hàng (kèm danh sách sản phẩm và người đặt)
         $order = Order::with(['items.product', 'user'])->find($id);
-        if (! $order) {
+        if (!$order) {
             return response()->json(['message' => 'Order not found.'], 404);
         }
 
@@ -68,7 +68,7 @@ class OrderController extends Controller
     public function updateStatus(Request $request, $id)
     {
         // Cập nhật trạng thái một đơn hàng (có kiểm tra luồng chuyển trạng thái và gửi email)
-        if (! Order::whereKey($id)->exists()) {
+        if (!Order::whereKey($id)->exists()) {
             return response()->json(['message' => 'Order not found.'], 404);
         }
 
@@ -80,12 +80,12 @@ class OrderController extends Controller
         $error = null;
         $order = DB::transaction(function () use ($id, $newStatus, &$error) {
             $order = Order::whereKey($id)->lockForUpdate()->first();
-            if (! $order) {
+            if (!$order) {
                 $error = 'Order not found.';
                 return null;
             }
 
-            if (! self::isValidTransition($order->status, $newStatus)) {
+            if (!self::isValidTransition($order->status, $newStatus)) {
                 $error = "Invalid status transition from '{$order->status}' to '{$newStatus}'.";
                 return $order;
             }
@@ -102,7 +102,7 @@ class OrderController extends Controller
         $order->load(['items.product', 'user']);
 
         // Thông báo khách hàng (best-effort, OrderMailer đã try/catch bên trong)
-        if ($order->user && ! empty($order->user->email)) {
+        if ($order->user && !empty($order->user->email)) {
             OrderMailer::sendStatusUpdate($order, $order->user->email);
         }
 
@@ -117,7 +117,7 @@ class OrderController extends Controller
     {
         // Cập nhật trạng thái hàng loạt cho nhiều đơn hàng được chọn
         $rawIds = $request->input('ids', []);
-        if (! is_array($rawIds)) {
+        if (!is_array($rawIds)) {
             return response()->json(['message' => 'Danh sách đơn hàng không hợp lệ.'], 400);
         }
 
@@ -133,7 +133,7 @@ class OrderController extends Controller
 
         $rawStatus = $request->input('status', '');
         $newStatus = is_string($rawStatus) ? mb_strtolower(trim($rawStatus)) : '';
-        if (! in_array($newStatus, ['confirmed', 'shipping', 'delivered', 'cancelled'], true)) {
+        if (!in_array($newStatus, ['confirmed', 'shipping', 'delivered', 'cancelled'], true)) {
             return response()->json(['message' => 'Trạng thái cập nhật hàng loạt không hợp lệ.'], 400);
         }
 
@@ -147,7 +147,7 @@ class OrderController extends Controller
                     $skipped++;
                     continue;
                 }
-                if (! self::isValidTransition($order->status, $newStatus)) {
+                if (!self::isValidTransition($order->status, $newStatus)) {
                     $skipped++;
                     continue;
                 }
@@ -162,7 +162,7 @@ class OrderController extends Controller
 
         foreach ($updated as $order) {
             $order->load(['items.product', 'user']);
-            if ($order->user && ! empty($order->user->email)) {
+            if ($order->user && !empty($order->user->email)) {
                 OrderMailer::sendStatusUpdate($order, $order->user->email);
             }
         }
@@ -198,7 +198,7 @@ class OrderController extends Controller
 
         if ($newStatus === 'delivered') {
             $order->payment_status = 'paid';
-            if (! $order->paid_at) {
+            if (!$order->paid_at) {
                 $order->paid_at = now();
             }
         }
@@ -219,9 +219,9 @@ class OrderController extends Controller
         }
 
         $allowed = [
-            'pending'   => 'confirmed',
+            'pending' => 'confirmed',
             'confirmed' => 'shipping',
-            'shipping'  => 'delivered',
+            'shipping' => 'delivered',
         ];
 
         return isset($allowed[$current]) && $allowed[$current] === $next;

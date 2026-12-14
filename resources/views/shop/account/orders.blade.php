@@ -124,7 +124,7 @@
 
 <div class="shop-panel">
     <h1 class="shop-panel-title h5 mb-4">Đơn hàng của tôi</h1>
-
+    //Kiểm tra xem có đơn hàng không
     @if ($orders->isEmpty())
         <div class="shop-empty text-center py-5">
             {{ icon('shopping-bag', 56, 'mb-3 text-muted') }}
@@ -145,6 +145,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    //duyệt từng đơn và hiển thị mã đơn, ngày đặt, số sản phẩm, tổng tiền và trạng thái.
                     @foreach ($orders as $o)
                         <tr>
                             <td class="fw-semibold">#{{ $o->id }}</td>

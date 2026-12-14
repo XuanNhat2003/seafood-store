@@ -83,7 +83,6 @@ class VnpayService
 
     /**
      * Cập nhật đơn hàng theo kết quả VNPay (bọc transaction + lockForUpdate để chống trùng lặp).
-     * Trả về [Order|null, string code]: ok | not_found | invalid_amount | already | failed
      */
     public function applyResult(array $input)
     {

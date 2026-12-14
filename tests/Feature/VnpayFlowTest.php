@@ -7,21 +7,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
 
-/**
- * Kiểm thử luồng tích hợp cổng thanh toán VNPay ở mức HTTP/Route (Feature Test):
- * - Endpoint IPN (/api/vnpay-ipn): kiểm tra chữ ký, kiểm tra đơn hàng/số tiền, xác nhận thanh toán,
- *   xử lý gọi trùng lặp (idempotency) và xử lý giao dịch thất bại.
- * - Endpoint Return URL (/thanh-toan/vnpay-return): cập nhật trạng thái và điều hướng khách về trang chi tiết đơn.
- */
+// Kiểm thử luồng callback VNPay (IPN và Return URL)
 class VnpayFlowTest extends TestCase
 {
     use RefreshDatabase;
 
     private string $hashSecret = 'TEST_VNPAY_SECRET_KEY_123456';
 
-    /**
-     * Cấu hình mã website (tmn_code), khóa bí mật (hash_secret) giả lập của VNPay và tắt gửi mail thật.
-     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,9 +22,7 @@ class VnpayFlowTest extends TestCase
         Config::set('mail.default', 'array');
     }
 
-    /**
-     * Hàm tiện ích: tạo một đơn hàng mẫu dùng phương thức thanh toán VNPay ở trạng thái chưa thanh toán (unpaid).
-     */
+    // Tạo đơn hàng mẫu thanh toán qua VNPay (unpaid)
     private function createVnpayOrder(float $amount = 400000): Order
     {
         $user = $this->createUser();
@@ -53,10 +43,7 @@ class VnpayFlowTest extends TestCase
         ]);
     }
 
-    /**
-     * Hàm tiện ích: sắp xếp tham số theo thứ tự A-Z và tạo chữ ký bảo mật HMAC-SHA512 (vnp_SecureHash)
-     * đúng theo chuẩn VNPay để giả lập dữ liệu callback hợp lệ từ VNPay gửi về.
-     */
+    // Ký tham số HMAC-SHA512 giả lập dữ liệu hợp lệ từ VNPay
     private function signQuery(array $params): array
     {
         ksort($params);
@@ -69,22 +56,17 @@ class VnpayFlowTest extends TestCase
         return $params;
     }
 
-    /**
-     * Kiểm tra IPN từ chối khi chữ ký bảo mật (vnp_SecureHash) bị giả mạo / sai lệch:
-     * - Trả về mã RspCode = '97' (Invalid signature).
-     * - Trạng thái thanh toán của đơn hàng vẫn giữ nguyên là 'unpaid'.
-     */
+    // IPN sai chữ ký -> trả mã 97, đơn vẫn unpaid
     public function test_ipn_rejects_invalid_signature()
     {
         $order = $this->createVnpayOrder(400000);
         $params = $this->signQuery([
             'vnp_TmnCode' => 'TESTTMN01',
             'vnp_TxnRef' => $order->vnpay_txn_ref,
-            'vnp_Amount' => '40000000', // VNPay nhân 100 (400.000 VND -> 40000000)
+            'vnp_Amount' => '40000000',
             'vnp_ResponseCode' => '00',
             'vnp_TransactionStatus' => '00',
         ]);
-        // Cố tình sửa chữ ký thành giá trị sai
         $params['vnp_SecureHash'] = 'tampered_signature';
 
         $response = $this->getJson('/api/vnpay-ipn?' . http_build_query($params));
@@ -94,16 +76,12 @@ class VnpayFlowTest extends TestCase
         $this->assertSame('unpaid', $order->fresh()->payment_status);
     }
 
-    /**
-     * Kiểm tra IPN trả về đúng mã lỗi theo chuẩn VNPay khi:
-     * - Mã giao dịch (vnp_TxnRef) không khớp đơn hàng nào -> RspCode = '01' (Order not found).
-     * - Số tiền VNPay gửi về không khớp tổng tiền đơn hàng -> RspCode = '04' (Invalid amount) và đơn vẫn 'unpaid'.
-     */
+    // IPN không thấy đơn -> 01; sai số tiền -> 04
     public function test_ipn_returns_order_not_found_and_invalid_amount_codes()
     {
         $order = $this->createVnpayOrder(400000);
 
-        // TH1: Mã giao dịch không tồn tại -> trả về mã 01
+        // Không tìm thấy đơn -> 01
         $notFoundParams = $this->signQuery([
             'vnp_TmnCode' => 'TESTTMN01',
             'vnp_TxnRef' => 'NON_EXISTENT_TXN',
@@ -115,7 +93,7 @@ class VnpayFlowTest extends TestCase
             ->assertStatus(200)
             ->assertJson(['RspCode' => '01', 'Message' => 'Order not found']);
 
-        // TH2: Số tiền không khớp (đơn 400k nhưng callback báo 100k) -> trả về mã 04
+        // Sai số tiền -> 04
         $badAmountParams = $this->signQuery([
             'vnp_TmnCode' => 'TESTTMN01',
             'vnp_TxnRef' => $order->vnpay_txn_ref,
@@ -129,13 +107,7 @@ class VnpayFlowTest extends TestCase
         $this->assertSame('unpaid', $order->fresh()->payment_status);
     }
 
-    /**
-     * Kiểm tra IPN xác nhận thanh toán thành công và chống xử lý trùng lặp (Idempotency):
-     * - Lần 1: VNPay báo thành công (ResponseCode = 00) -> trả về RspCode = '00',
-     *   đơn hàng chuyển sang 'paid', lưu mã giao dịch VNPay, mã ngân hàng và thời gian thanh toán (paid_at).
-     * - Lần 2: VNPay gửi lặp lại cùng một request IPN -> trả về RspCode = '02' (Order already confirmed),
-     *   không xử lý lại lần nữa.
-     */
+    // IPN xác nhận lần 1 -> 00 (paid); gọi lặp lần 2 -> 02
     public function test_ipn_confirms_payment_and_handles_duplicate_callback_idempotently()
     {
         $order = $this->createVnpayOrder(400000);
@@ -150,29 +122,24 @@ class VnpayFlowTest extends TestCase
         ]);
         $query = http_build_query($params);
 
-        // Lần 1: IPN xác nhận thanh toán thành công -> trả mã 00
+        // Lần 1: thành công -> 00
         $this->getJson('/api/vnpay-ipn?' . $query)
             ->assertStatus(200)
             ->assertJson(['RspCode' => '00', 'Message' => 'Confirm Success']);
 
-        // Kiểm tra dữ liệu thanh toán đã được lưu vào đơn hàng
         $order->refresh();
         $this->assertSame('paid', $order->payment_status);
         $this->assertSame('99887766', $order->vnpay_transaction_no);
         $this->assertSame('NCB', $order->vnpay_bank_code);
         $this->assertNotNull($order->paid_at);
 
-        // Lần 2: VNPay gửi lặp IPN -> trả mã 02 (đơn đã được xác nhận trước đó)
+        // Lần 2: gọi lặp -> 02
         $this->getJson('/api/vnpay-ipn?' . $query)
             ->assertStatus(200)
             ->assertJson(['RspCode' => '02', 'Message' => 'Order already confirmed']);
     }
 
-    /**
-     * Kiểm tra IPN khi giao dịch phía VNPay thất bại hoặc khách hủy thanh toán (ResponseCode = '24'):
-     * - Merchant vẫn trả về RspCode = '00' để báo cho VNPay biết đã nhận thông báo thành công (đúng chuẩn VNPay).
-     * - Trạng thái đơn hàng vẫn giữ nguyên là 'unpaid'.
-     */
+    // IPN giao dịch thất bại (mã 24) -> xác nhận đã nhận (00), đơn vẫn unpaid
     public function test_ipn_keeps_order_unpaid_when_payment_failed()
     {
         $order = $this->createVnpayOrder(400000);
@@ -180,11 +147,10 @@ class VnpayFlowTest extends TestCase
             'vnp_TmnCode' => 'TESTTMN01',
             'vnp_TxnRef' => $order->vnpay_txn_ref,
             'vnp_Amount' => '40000000',
-            'vnp_ResponseCode' => '24', // Mã 24: Khách hàng hủy giao dịch
+            'vnp_ResponseCode' => '24',
             'vnp_TransactionStatus' => '02',
         ]);
 
-        // Theo chuẩn VNPay IPN, merchant trả RspCode 00 để xác nhận đã nhận thông báo
         $this->getJson('/api/vnpay-ipn?' . http_build_query($params))
             ->assertStatus(200)
             ->assertJson(['RspCode' => '00']);
@@ -192,11 +158,7 @@ class VnpayFlowTest extends TestCase
         $this->assertSame('unpaid', $order->fresh()->payment_status);
     }
 
-    /**
-     * Kiểm tra luồng Return URL (/thanh-toan/vnpay-return) khi khách hàng được VNPay chuyển về lại web:
-     * - Cập nhật đơn hàng sang trạng thái đã thanh toán ('paid').
-     * - Chuyển hướng khách về trang chi tiết đơn hàng kèm thông báo thành công (session success).
-     */
+    // Return URL thành công -> cập nhật paid và chuyển về chi tiết đơn
     public function test_return_url_marks_order_paid_and_redirects_to_order_detail()
     {
         $order = $this->createVnpayOrder(400000);

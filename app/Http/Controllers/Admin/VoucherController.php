@@ -74,6 +74,7 @@ class VoucherController extends Controller
     }
 
     /** POST /admin/vouchers */
+    //Thêm mới voucher
     public function store(Request $request)
     {
         // Thêm voucher mới
@@ -102,6 +103,7 @@ class VoucherController extends Controller
     }
 
     /** PUT /admin/vouchers/{id} */
+    // cập nhật voucher
     public function update(Request $request, $id)
     {
         // Cập nhật thông tin voucher
@@ -135,6 +137,7 @@ class VoucherController extends Controller
     }
 
     /** DELETE /admin/vouchers/{id} */
+    // xóa voucher
     public function destroy($id)
     {
         // Xóa voucher
